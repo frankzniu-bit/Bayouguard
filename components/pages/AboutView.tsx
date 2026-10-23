@@ -26,6 +26,9 @@ const TEAM: Array<{ name: string; role: MsgKey }> = [
 
 const SCHOOL = 'Kerr High School';
 
+// Community survey (Google Form, English/Spanish), tallied by the team in Oct 2026.
+const SURVEY = { responses: 61, heardAfter10pm: 31, unpaid: 33 };
+
 // Harvey made landfall Aug 25, 2017; the banner runs that week each year.
 function isHarveyWeek(now: Date): boolean {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'numeric', day: 'numeric' })
@@ -62,6 +65,23 @@ export default function AboutView() {
       <h1 className="mt-4 font-display text-[2.125rem] leading-tight text-ob-text">{t('about.title')}</h1>
       <p className="mt-3 text-[1rem] leading-relaxed text-ob-text">{t('about.p1')}</p>
       <p className="mt-3 text-[1rem] leading-relaxed text-ob-text">{t('about.p2')}</p>
+
+      <h2 className="mt-10 text-[1.25rem] font-semibold text-ob-text">{t('about.survey')}</h2>
+      <p className="mt-3 text-[1rem] leading-relaxed text-ob-text">{t('about.survey.intro', { n: SURVEY.responses })}</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <Stat value={num(SURVEY.responses, 0)} label={t('about.survey.responses')} detail={t('about.survey.responses.detail')} />
+        <Stat
+          value={`${SURVEY.heardAfter10pm}/${SURVEY.responses}`}
+          label={t('about.survey.late')}
+          detail={t('about.survey.late.detail', { pct: pct((SURVEY.heardAfter10pm / SURVEY.responses) * 100, 0) })}
+        />
+        <Stat
+          value={`${SURVEY.unpaid}/${SURVEY.responses}`}
+          label={t('about.survey.unpaid')}
+          detail={t('about.survey.unpaid.detail', { pct: pct((SURVEY.unpaid / SURVEY.responses) * 100, 0) })}
+        />
+      </div>
+      <p className="mt-4 text-[0.9375rem] leading-relaxed text-ob-text">{t('about.survey.close')}</p>
 
       <h2 className="mt-10 text-[1.25rem] font-semibold text-ob-text">{t('about.how')}</h2>
       <ol className="mt-4 grid gap-3 sm:grid-cols-3">

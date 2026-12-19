@@ -15,7 +15,6 @@ import {
   type Forecast,
   type Reservoir,
   type RoadCollection,
-  type Shelter,
 } from './contract';
 
 
@@ -73,22 +72,9 @@ export const DEMO_GAUGES: readonly DemoGauge[] = SITES.map(
 
 /* ── Planned-endpoint fixtures ────────────────────────────────────────────
  * Real places, invented statuses. Every screen that shows these says
- * "sample" next to them — a real shelter must never look open when nobody
- * has said it is. */
+ * "sample" next to them. */
 
 const NOW = () => new Date().toISOString();
-
-export function demoShelters(): Shelter[] {
-  const updatedAt = NOW();
-  return [
-    { id: 'grb', name: 'George R. Brown Convention Center', address: '1001 Avenida de las Americas, Houston, TX 77010', lat: 29.752, lng: -95.3585, status: 'open', petFriendly: true, accessible: true, capacity: 10000, occupancy: 3120, updatedAt },
-    { id: 'nrg', name: 'NRG Center', address: '1 NRG Pkwy, Houston, TX 77054', lat: 29.6847, lng: -95.4107, status: 'full', petFriendly: false, accessible: true, capacity: 5000, occupancy: 5000, updatedAt },
-    { id: 'alief', name: 'Alief Neighborhood Center', address: '11903 Bellaire Blvd, Houston, TX 77072', lat: 29.7066, lng: -95.5773, status: 'open', petFriendly: true, accessible: true, capacity: 400, occupancy: 135, updatedAt },
-    { id: 'tracy-gee', name: 'Tracy Gee Community Center', address: '3599 Westcenter Dr, Houston, TX 77042', lat: 29.7349, lng: -95.5487, status: 'closed', petFriendly: false, accessible: true, updatedAt },
-    { id: 'campbell', name: 'M.O. Campbell Educational Center', address: '1865 Aldine Bender Rd, Houston, TX 77032', lat: 29.9363, lng: -95.3452, status: 'open', petFriendly: false, accessible: true, capacity: 1500, occupancy: 610, updatedAt },
-    { id: 'lakewood', name: 'Lakewood Church', address: '3700 Southwest Fwy, Houston, TX 77027', lat: 29.7309, lng: -95.4346, status: 'closed', petFriendly: false, accessible: true, updatedAt },
-  ];
-}
 
 export function demoRoads(): RoadCollection {
   const updatedAt = NOW();

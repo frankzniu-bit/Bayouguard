@@ -21,9 +21,10 @@ import {
   type Shelter,
 } from './contract';
 import { BASE, HAS_BACKEND, WARM_TIMEOUT_MS, backendGet } from './api';
+import { getFemaShelters } from './femaShelters';
 import { getHcfws } from './hcfws';
 import { classifyTrend } from './trend';
-import { demoForecast, demoReports, demoReservoirs, demoRoads, demoShelters } from './fixtures';
+import { demoForecast, demoReports, demoReservoirs, demoRoads } from './fixtures';
 
 /** live — the backend; partial — another real source (HCFWS, FEMA); demo — fixtures. */
 export type EndpointSource = 'live' | 'partial' | 'demo';
@@ -32,6 +33,8 @@ export interface Sourced<T> {
   source: EndpointSource;
   /** Where a non-backend real source came from, for the label. */
   via?: 'hcfws' | 'fema';
+  /** When we last asked that source. */
+  checkedAt?: string;
 }
 
 // Planned endpoints 404 fast when the backend is up; don't wait long on them.
@@ -47,10 +50,13 @@ export async function getForecast(
   return { data: demoForecast(current.score, current.level), source: 'demo' };
 }
 
-export async function getShelters(): Promise<Sourced<Shelter[]>> {
-  const r = await backendGet('/shelters', PLANNED_TIMEOUT_MS, isShelterList, { next: { revalidate: 120 } });
+/* FEMA's open-shelter list first, then the backend. Null when neither answers. */
+export async function getShelters(): Promise<Sourced<Shelter[]> | null> {
+  const fema = await getFemaShelters();
+  if (fema) return { data: fema, source: 'partial', via: 'fema', checkedAt: new Date().toISOString() };
+  const r = await backendGet('/shelters', 2_000, isShelterList, { next: { revalidate: 120 } });
   if (r.ok) return { data: r.data, source: 'live' };
-  return { data: demoShelters(), source: 'demo' };
+  return null;
 }
 
 export async function getRoads(): Promise<Sourced<RoadCollection>> {

@@ -10,6 +10,7 @@ export interface EndpointState<T> {
   data: T | null;
   source: EndpointSource | null;
   via?: string;
+  checkedAt?: string;
   loading: boolean;
   error: boolean;
   retry: () => void;
@@ -34,8 +35,8 @@ export function useEndpoint<T>(url: string | null): EndpointState<T> {
         if (!res.ok) throw new Error(String(res.status));
         return res.json();
       })
-      .then((body: { data: T | null; source: EndpointSource | null; via?: string }) =>
-        setState({ data: body.data, source: body.source, via: body.via, loading: false, error: false }),
+      .then((body: { data: T | null; source: EndpointSource | null; via?: string; checkedAt?: string }) =>
+        setState({ data: body.data, source: body.source, via: body.via, checkedAt: body.checkedAt, loading: false, error: false }),
       )
       .catch((err) => {
         if ((err as Error).name === 'AbortError') return;

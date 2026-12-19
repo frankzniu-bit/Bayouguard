@@ -110,11 +110,13 @@ export interface Shelter {
   id: string;
   name: string;
   address: string;
-  lat: number;
-  lng: number;
+  /** Null when the source gives no location. */
+  lat: number | null;
+  lng: number | null;
   status: 'open' | 'full' | 'closed';
-  petFriendly: boolean;
-  accessible: boolean;
+  /** Null when the source doesn't say. */
+  petFriendly: boolean | null;
+  accessible: boolean | null;
   capacity?: number;
   occupancy?: number;
   updatedAt: string;

@@ -40,17 +40,18 @@ What did it: ripples only on HIGH and CRITICAL gauges (about 14, not 338); wind 
 
 ## Running on fallbacks, and what turns each one live
 
-Sample data is never shown to users. Features with nothing real behind them are switched off in `lib/features.ts`; once the backend ships the endpoint with the shape in `lib/contract.ts`, flip its switch to `true` and redeploy. Shelter statuses switch on by themselves when `/shelters` answers.
+Sample data is never shown to users. Features with nothing real behind them are switched off in `lib/features.ts`; once the backend ships the endpoint with the shape in `lib/contract.ts`, flip its switch to `true` and redeploy.
 
 | Feature | Today | Turns live when the backend adds |
 | --- | --- | --- |
 | Hourly risk chart | Hidden (`FEATURES.forecastChart`) | `GET /forecast?lat&lng&hours=6` |
-| Shelters page and map layer | Real venues, addresses and distances only; status, capacity, pet and access details hidden until real | `GET /shelters` |
 | Road closures layer | Hidden (`FEATURES.roadsLayer`) | `GET /roads` |
 | Community reports and "Report flooding here" | Hidden (`FEATURES.communityReports`) | `GET` / `POST /reports` |
 | Reservoirs (Addicks, Barker) | **Real** pool elevation and trend from the HCFWS dam gauges; capacity and outflow show "not available yet" | `GET /reservoirs` |
 | Flood memory | **Real** NFIP claims from OpenFEMA v3 (free, keyless) | `GET /flood-history?zip` (optional; FEMA already works) |
 | Health | A good `/gauges` counts as healthy | `GET /health` |
+
+**Open shelters** (`lib/femaShelters.ts`, `/api/shelters`): shelters open now in greater Houston from FEMA's public Open Shelters layer (free, keyless; FEMA checks for changes about every 20 minutes). Blank pet or access fields show as "ask before you go". When none are listed, or FEMA is unreachable, the page says which and shows possible venues (`lib/shelterVenues.ts`) marked not confirmed open. If FEMA fails, a backend `GET /shelters` is tried.
 
 **Official NWS alerts** (`lib/nws.ts`, `/api/nws-alerts`): active flood, flash flood, storm surge and tropical warnings, watches and advisories from api.weather.gov for the searched point, shown above the drive verdict on `/check` and in the map's address panel. Free and keyless; silent when there are none or NWS is unreachable.
 

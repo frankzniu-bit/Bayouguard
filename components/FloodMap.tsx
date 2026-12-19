@@ -27,12 +27,13 @@ import { TIER_HEX, OB, BASEMAP, type Mode } from '@/lib/theme';
 import { useI18n } from '@/lib/i18n';
 import type { MapLayers } from './LayerControl';
 import type { CommunityReport, Reservoir, RoadCollection, Shelter } from '@/lib/contract';
+import type { ShelterVenue } from '@/lib/shelterVenues';
 import { RESERVOIR_POINTS } from './inspector/ReservoirCard';
 
 export interface MapOverlays {
   shelters?: Shelter[] | null;
-  /** False while shelter statuses are samples: show where, not whether open. */
-  shelterStatusKnown?: boolean;
+  /** Possible shelter sites, shown faded when no shelter is listed open. */
+  shelterVenues?: ShelterVenue[] | null;
   roads?: RoadCollection | null;
   reports?: CommunityReport[] | null;
   reservoirs?: Reservoir[] | null;
@@ -419,15 +420,23 @@ export default function FloodMap({
         ))}
 
       {layers.shelters &&
-        overlays.shelters?.map((s) => (
-          <Marker
-            key={`shelter-${s.id}`}
-            position={[s.lat, s.lng]}
-            icon={shelterIcons[overlays.shelterStatusKnown ? s.status : 'open']}
-          >
+        overlays.shelters?.map(
+          (s) =>
+            s.lat != null &&
+            s.lng != null && (
+              <Marker key={`shelter-${s.id}`} position={[s.lat, s.lng]} icon={shelterIcons[s.status]}>
+                <Tooltip direction="top" offset={[0, -12]}>
+                  {s.name} · {t(`shelter.status.${s.status}`)}
+                </Tooltip>
+              </Marker>
+            ),
+        )}
+
+      {layers.shelters &&
+        overlays.shelterVenues?.map((v) => (
+          <Marker key={`venue-${v.id}`} position={[v.lat, v.lng]} icon={shelterIcons.closed}>
             <Tooltip direction="top" offset={[0, -12]}>
-              {s.name}
-              {overlays.shelterStatusKnown && ` · ${t(`shelter.status.${s.status}`)}`}
+              {v.name} · {t('shelters.venues.status')}
             </Tooltip>
           </Marker>
         ))}

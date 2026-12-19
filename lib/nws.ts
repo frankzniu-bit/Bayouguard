@@ -44,7 +44,9 @@ export async function getNwsAlerts(lat: number, lng: number): Promise<NwsAlert[]
   try {
     const res = await fetch(`${NWS_URL}?point=${point}`, {
       headers: { 'User-Agent': USER_AGENT, Accept: 'application/geo+json' },
-      next: { revalidate: 120 },
+      // Not revalidate: that serves the old answer first, hiding a new warning
+      // from the first visitor after a quiet spell.
+      cache: 'no-store',
       signal: AbortSignal.timeout(6_000),
     });
     if (!res.ok) return null;

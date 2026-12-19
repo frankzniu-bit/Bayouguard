@@ -37,6 +37,7 @@ import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useI18n, type MsgKey } from '@/lib/i18n';
 import { writeLastSearch } from '@/lib/savedAddress';
 import { FEATURES } from '@/lib/features';
+import { SHELTER_VENUES } from '@/lib/shelterVenues';
 import type { FloodView, GaugePoint, Tier } from '@/lib/types';
 import type { CommunityReport, Reservoir, RoadCollection, Shelter } from '@/lib/contract';
 
@@ -129,14 +130,13 @@ export default function HomeExperience({
   const overlays = useMemo(
     () => ({
       shelters: shelters.data,
-      shelterStatusKnown: shelters.source != null && shelters.source !== 'demo',
+      shelterVenues: !shelters.loading && !shelters.data?.length ? SHELTER_VENUES : null,
       roads: roads.data,
       reports: [...(reports.data ?? []), ...localReports],
       reservoirs: reservoirs.data,
     }),
-    [shelters.data, shelters.source, roads.data, reports.data, localReports, reservoirs.data],
+    [shelters.data, shelters.loading, roads.data, reports.data, localReports, reservoirs.data],
   );
-  // Shelters aren't listed: with sample statuses hidden, their locations are real.
   const demoOverlays = useMemo(() => {
     const s = new Set<keyof MapLayers>();
     if (roads.source === 'demo') s.add('roads');

@@ -7,9 +7,13 @@ import { MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Shelter } from '@/lib/contract';
+import type { ShelterVenue } from '@/lib/shelterVenues';
 import { BASEMAP, OB } from '@/lib/theme';
 import { useDocumentTheme } from '@/lib/useDocumentTheme';
 import { useI18n } from '@/lib/i18n';
+
+/** A venue has no status: it's a place, not an open shelter. */
+type Pin = ShelterVenue & { status?: Shelter['status'] };
 
 function pin(fill: string, faded: boolean) {
   return L.divIcon({
@@ -24,7 +28,7 @@ function pin(fill: string, faded: boolean) {
   });
 }
 
-function Fit({ shelters }: { shelters: Shelter[] }) {
+function Fit({ shelters }: { shelters: Pin[] }) {
   const map = useMap();
   useEffect(() => {
     if (shelters.length === 0) return;
@@ -33,7 +37,7 @@ function Fit({ shelters }: { shelters: Shelter[] }) {
   return null;
 }
 
-export default function ShelterMap({ shelters, statusKnown }: { shelters: Shelter[]; statusKnown: boolean }) {
+export default function ShelterMap({ shelters }: { shelters: Pin[] }) {
   const mode = useDocumentTheme();
   const { t } = useI18n();
   const tok = OB[mode];
@@ -43,10 +47,9 @@ export default function ShelterMap({ shelters, statusKnown }: { shelters: Shelte
       <TileLayer key={BASEMAP[mode].base} className="tiles-base" attribution={BASEMAP.attribution} url={BASEMAP[mode].base} />
       <TileLayer key={BASEMAP[mode].labels} url={BASEMAP[mode].labels} />
       {shelters.map((s) => (
-        <Marker key={s.id} position={[s.lat, s.lng]} icon={statusKnown && s.status === 'closed' ? icons.off : icons.on}>
+        <Marker key={s.id} position={[s.lat, s.lng]} icon={s.status && s.status !== 'closed' ? icons.on : icons.off}>
           <Tooltip direction="top" offset={[0, -14]}>
-            {s.name}
-            {statusKnown && ` · ${t(`shelter.status.${s.status}`)}`}
+            {s.name} · {t(s.status ? `shelter.status.${s.status}` : 'shelters.venues.status')}
           </Tooltip>
         </Marker>
       ))}

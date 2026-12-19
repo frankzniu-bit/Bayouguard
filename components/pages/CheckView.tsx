@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import PageShell from '../PageShell';
 import Skeleton from '../Skeleton';
 import DriveCard from '../inspector/DriveCard';
+import NwsAlerts from '../inspector/NwsAlerts';
 import RiskArc from '../inspector/RiskArc';
 import AddressCard from '../inspector/AddressCard';
 import ActionRow from '../inspector/ActionRow';
@@ -107,6 +108,8 @@ export default function CheckView({
             {t('check.call911')}
           </a>
         )}
+
+        <NwsAlerts center={view.center} large />
 
         <DriveCard drive={snap.drive} large />
 

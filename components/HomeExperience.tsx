@@ -36,6 +36,7 @@ import { useEndpoint } from '@/lib/useEndpoint';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { useI18n, type MsgKey } from '@/lib/i18n';
 import { writeLastSearch } from '@/lib/savedAddress';
+import { FEATURES } from '@/lib/features';
 import type { FloodView, GaugePoint, Tier } from '@/lib/types';
 import type { CommunityReport, Reservoir, RoadCollection, Shelter } from '@/lib/contract';
 
@@ -128,20 +129,21 @@ export default function HomeExperience({
   const overlays = useMemo(
     () => ({
       shelters: shelters.data,
+      shelterStatusKnown: shelters.source != null && shelters.source !== 'demo',
       roads: roads.data,
       reports: [...(reports.data ?? []), ...localReports],
       reservoirs: reservoirs.data,
     }),
-    [shelters.data, roads.data, reports.data, localReports, reservoirs.data],
+    [shelters.data, shelters.source, roads.data, reports.data, localReports, reservoirs.data],
   );
+  // Shelters aren't listed: with sample statuses hidden, their locations are real.
   const demoOverlays = useMemo(() => {
     const s = new Set<keyof MapLayers>();
-    if (shelters.source === 'demo') s.add('shelters');
     if (roads.source === 'demo') s.add('roads');
     if (reports.source === 'demo' || localReports.length > 0) s.add('reports');
     if (reservoirs.source === 'demo') s.add('reservoirs');
     return s;
-  }, [shelters.source, roads.source, reports.source, localReports.length, reservoirs.source]);
+  }, [roads.source, reports.source, localReports.length, reservoirs.source]);
 
   const toggleTier = (tier: Tier) =>
     setHiddenTiers((prev) => {
@@ -526,7 +528,7 @@ export default function HomeExperience({
           >
             <LocateIcon className="h-5 w-5" />
           </button>
-          {mode === 'map' && (
+          {mode === 'map' && FEATURES.communityReports && (
             <button
               type="button"
               onClick={openReport}
@@ -563,7 +565,7 @@ export default function HomeExperience({
             <LocateIcon />
             {locating ? t('locate.finding') : t('locate.me')}
           </button>
-          {mode === 'map' && !reportOpen && (
+          {mode === 'map' && !reportOpen && FEATURES.communityReports && (
             <button type="button" onClick={openReport} className={`${toolBtn} px-4`}>
               {t('report.open')}
             </button>

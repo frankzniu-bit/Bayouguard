@@ -31,6 +31,8 @@ import { RESERVOIR_POINTS } from './inspector/ReservoirCard';
 
 export interface MapOverlays {
   shelters?: Shelter[] | null;
+  /** False while shelter statuses are samples: show where, not whether open. */
+  shelterStatusKnown?: boolean;
   roads?: RoadCollection | null;
   reports?: CommunityReport[] | null;
   reservoirs?: Reservoir[] | null;
@@ -418,9 +420,14 @@ export default function FloodMap({
 
       {layers.shelters &&
         overlays.shelters?.map((s) => (
-          <Marker key={`shelter-${s.id}`} position={[s.lat, s.lng]} icon={shelterIcons[s.status]}>
+          <Marker
+            key={`shelter-${s.id}`}
+            position={[s.lat, s.lng]}
+            icon={shelterIcons[overlays.shelterStatusKnown ? s.status : 'open']}
+          >
             <Tooltip direction="top" offset={[0, -12]}>
-              {s.name} · {t(`shelter.status.${s.status}`)}
+              {s.name}
+              {overlays.shelterStatusKnown && ` · ${t(`shelter.status.${s.status}`)}`}
             </Tooltip>
           </Marker>
         ))}

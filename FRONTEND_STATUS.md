@@ -40,17 +40,19 @@ What did it: ripples only on HIGH and CRITICAL gauges (about 14, not 338); wind 
 
 ## Running on fallbacks, and what turns each one live
 
-Nothing below needs a frontend change. Once the backend ships the endpoint with the shape in `lib/contract.ts`, the feature goes live on the next request.
+Sample data is never shown to users. Features with nothing real behind them are switched off in `lib/features.ts`; once the backend ships the endpoint with the shape in `lib/contract.ts`, flip its switch to `true` and redeploy. Shelter statuses switch on by themselves when `/shelters` answers.
 
 | Feature | Today | Turns live when the backend adds |
 | --- | --- | --- |
-| Hourly risk chart | Demo bars drifting from the current score, labelled "Demo" | `GET /forecast?lat&lng&hours=6` |
-| Shelters page and map layer | Real venues with **sample** statuses; every card says "Sample status" | `GET /shelters` |
-| Road closures layer | Four sample segments, marked demo in the legend | `GET /roads` |
-| Community reports | Two sample pins; new reports stay on the reporter's device and say so | `GET` / `POST /reports` |
+| Hourly risk chart | Hidden (`FEATURES.forecastChart`) | `GET /forecast?lat&lng&hours=6` |
+| Shelters page and map layer | Real venues, addresses and distances only; status, capacity, pet and access details hidden until real | `GET /shelters` |
+| Road closures layer | Hidden (`FEATURES.roadsLayer`) | `GET /roads` |
+| Community reports and "Report flooding here" | Hidden (`FEATURES.communityReports`) | `GET` / `POST /reports` |
 | Reservoirs (Addicks, Barker) | **Real** pool elevation and trend from the HCFWS dam gauges; capacity and outflow show "not available yet" | `GET /reservoirs` |
 | Flood memory | **Real** NFIP claims from OpenFEMA v3 (free, keyless) | `GET /flood-history?zip` (optional; FEMA already works) |
 | Health | A good `/gauges` counts as healthy | `GET /health` |
+
+**Official NWS alerts** (`lib/nws.ts`, `/api/nws-alerts`): active flood, flash flood, storm surge and tropical warnings, watches and advisories from api.weather.gov for the searched point, shown above the drive verdict on `/check` and in the map's address panel. Free and keyless; silent when there are none or NWS is unreachable.
 
 When `/gauges` itself is down, the map uses the Harris County feed's own readings ("Partial data"), then demo fixtures at real HCFWS sites ("Demo data").
 

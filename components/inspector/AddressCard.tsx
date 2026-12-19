@@ -8,9 +8,11 @@ import type { DataSource, HomeSnapshot } from '@/lib/types';
 import type { Forecast } from '@/lib/contract';
 import { useI18n } from '@/lib/i18n';
 import { useEndpoint } from '@/lib/useEndpoint';
+import { FEATURES } from '@/lib/features';
 import { haversine } from '@/lib/geo';
 import { weatherLabel } from '@/lib/describe';
 import DriveCard from './DriveCard';
+import NwsAlerts from './NwsAlerts';
 import RiskArc from './RiskArc';
 import FloodMemory from './FloodMemory';
 import ReservoirCard, { RESERVOIR_POINTS } from './ReservoirCard';
@@ -54,7 +56,7 @@ export default function AddressCard({
   const { t, num } = useI18n();
   const { risk, weather, drive, bayous, rain, outlook } = snapshot;
 
-  const forecastUrl = center
+  const forecastUrl = FEATURES.forecastChart && center
     ? `/api/forecast?lat=${center.lat}&lng=${center.lng}&score=${risk.score}&level=${outlook?.level ?? 'CLEAR'}`
     : null;
   const forecast = useEndpoint<Forecast>(forecastUrl);
@@ -69,6 +71,9 @@ export default function AddressCard({
         <>
           <p className="text-[0.75rem] font-medium text-ob-muted">{t('insp.yourLocation')}</p>
           <h2 className="mb-3 text-[1.125rem] font-semibold leading-snug text-ob-text">{risk.address}</h2>
+          <div className="mb-3 empty:hidden">
+            <NwsAlerts center={center} />
+          </div>
           <DriveCard drive={drive} />
           <div className="mt-5">
             <RiskArc risk={risk} />
@@ -79,28 +84,30 @@ export default function AddressCard({
       {outlook && (
         <Section title={t('outlook.title')}>
           <OutlookCard outlook={outlook} />
-          <div className="mt-3">
-            <div className="mb-1 flex items-baseline justify-between">
-              <p className="text-[0.75rem] font-medium text-ob-muted">{t('forecast.title')}</p>
-              {forecast.source === 'demo' && (
-                <span className="rounded-full border border-ob-border px-2 py-0.5 text-[0.75rem] font-medium text-ob-muted">
-                  {t('label.demo')}
-                </span>
+          {FEATURES.forecastChart && (
+            <div className="mt-3">
+              <div className="mb-1 flex items-baseline justify-between">
+                <p className="text-[0.75rem] font-medium text-ob-muted">{t('forecast.title')}</p>
+                {forecast.source === 'demo' && (
+                  <span className="rounded-full border border-ob-border px-2 py-0.5 text-[0.75rem] font-medium text-ob-muted">
+                    {t('label.demo')}
+                  </span>
+                )}
+              </div>
+              {forecast.loading ? (
+                <Skeleton className="h-28 w-full" />
+              ) : forecast.data ? (
+                <ForecastChart forecast={forecast.data} />
+              ) : (
+                <p className="text-[0.8125rem] text-ob-muted">
+                  {t('forecast.error')}{' '}
+                  <button type="button" onClick={forecast.retry} className="font-semibold text-ob-accent hover:underline">
+                    {t('action.retry')}
+                  </button>
+                </p>
               )}
             </div>
-            {forecast.loading ? (
-              <Skeleton className="h-28 w-full" />
-            ) : forecast.data ? (
-              <ForecastChart forecast={forecast.data} />
-            ) : (
-              <p className="text-[0.8125rem] text-ob-muted">
-                {t('forecast.error')}{' '}
-                <button type="button" onClick={forecast.retry} className="font-semibold text-ob-accent hover:underline">
-                  {t('action.retry')}
-                </button>
-              </p>
-            )}
-          </div>
+          )}
         </Section>
       )}
 

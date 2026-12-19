@@ -1,0 +1,73 @@
+/* Official National Weather Service alerts for a point: flood, flash flood,
+ * storm surge and tropical warnings, watches and advisories. Free and keyless;
+ * NWS asks every client to identify itself in the User-Agent. */
+
+export type NwsLevel = 'warning' | 'watch' | 'advisory';
+
+export interface NwsAlert {
+  id: string;
+  /** NWS's own event name, e.g. "Flash Flood Warning" (always English). */
+  event: string;
+  level: NwsLevel;
+  /** When it ends, or when this message expires if NWS gives no end. */
+  until: string | null;
+  sender: string;
+  /** NWS forecast page for the point, which lists every active hazard. */
+  url: string;
+}
+
+const NWS_URL = 'https://api.weather.gov/alerts/active';
+const USER_AGENT = 'BayouGuard (https://bayouguard-preview.vercel.app)';
+const RELEVANT = /flood|storm surge|hurricane|tropical storm/i;
+const RANK: Record<NwsLevel, number> = { warning: 0, watch: 1, advisory: 2 };
+
+function levelOf(event: string): NwsLevel {
+  if (/warning|emergency/i.test(event)) return 'warning';
+  if (/watch/i.test(event)) return 'watch';
+  return 'advisory';
+}
+
+interface RawAlert {
+  properties?: {
+    id?: string;
+    event?: string;
+    ends?: string | null;
+    expires?: string | null;
+    senderName?: string;
+    messageType?: string;
+  };
+}
+
+/** Null when NWS can't be reached, so the page can stay quiet instead of saying "no alerts". */
+export async function getNwsAlerts(lat: number, lng: number): Promise<NwsAlert[] | null> {
+  const point = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+  try {
+    const res = await fetch(`${NWS_URL}?point=${point}`, {
+      headers: { 'User-Agent': USER_AGENT, Accept: 'application/geo+json' },
+      next: { revalidate: 120 },
+      signal: AbortSignal.timeout(6_000),
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    const features: RawAlert[] = Array.isArray(json?.features) ? json.features : [];
+    const page = `https://forecast.weather.gov/MapClick.php?lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}`;
+    const alerts = features
+      .map((f) => f.properties ?? {})
+      .filter((p) => p.event && RELEVANT.test(p.event) && p.messageType !== 'Cancel')
+      .map((p) => ({
+        id: p.id ?? p.event!,
+        event: p.event!,
+        level: levelOf(p.event!),
+        until: p.ends ?? p.expires ?? null,
+        sender: p.senderName ?? 'National Weather Service',
+        url: page,
+      }));
+    // One line per event type: NWS often sends several updates of the same warning.
+    const seen = new Set<string>();
+    return alerts
+      .sort((a, b) => RANK[a.level] - RANK[b.level])
+      .filter((a) => (seen.has(a.event) ? false : (seen.add(a.event), true)));
+  } catch {
+    return null;
+  }
+}

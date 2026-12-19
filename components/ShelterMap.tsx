@@ -33,7 +33,7 @@ function Fit({ shelters }: { shelters: Shelter[] }) {
   return null;
 }
 
-export default function ShelterMap({ shelters }: { shelters: Shelter[] }) {
+export default function ShelterMap({ shelters, statusKnown }: { shelters: Shelter[]; statusKnown: boolean }) {
   const mode = useDocumentTheme();
   const { t } = useI18n();
   const tok = OB[mode];
@@ -43,9 +43,10 @@ export default function ShelterMap({ shelters }: { shelters: Shelter[] }) {
       <TileLayer key={BASEMAP[mode].base} className="tiles-base" attribution={BASEMAP.attribution} url={BASEMAP[mode].base} />
       <TileLayer key={BASEMAP[mode].labels} url={BASEMAP[mode].labels} />
       {shelters.map((s) => (
-        <Marker key={s.id} position={[s.lat, s.lng]} icon={s.status === 'closed' ? icons.off : icons.on}>
+        <Marker key={s.id} position={[s.lat, s.lng]} icon={statusKnown && s.status === 'closed' ? icons.off : icons.on}>
           <Tooltip direction="top" offset={[0, -14]}>
-            {s.name} · {t(`shelter.status.${s.status}`)}
+            {s.name}
+            {statusKnown && ` · ${t(`shelter.status.${s.status}`)}`}
           </Tooltip>
         </Marker>
       ))}

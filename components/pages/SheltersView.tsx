@@ -1,7 +1,8 @@
 'use client';
 
-/* Emergency shelters, nearest first. Sample statuses until the backend's
- * /shelters ships — and every card says so, because a real shelter must
+/* Emergency shelters, nearest first. Until the backend's /shelters ships, the
+ * venues are real but their status, capacity, pet and access details are
+ * samples, so the page shows only where each one is: a real shelter must
  * never look open when nobody has said it is. */
 
 import dynamic from 'next/dynamic';
@@ -99,9 +100,9 @@ export default function SheltersView() {
     );
   }, [data, filters, origin, locale]);
 
-  const anyActive = (data ?? []).some((s) => s.status !== 'closed');
-  const updated = (data ?? []).reduce<string | null>((m, s) => (!m || s.updatedAt > m ? s.updatedAt : m), null);
   const demo = source === 'demo';
+  const anyActive = demo || (data ?? []).some((s) => s.status !== 'closed');
+  const updated = demo ? null : (data ?? []).reduce<string | null>((m, s) => (!m || s.updatedAt > m ? s.updatedAt : m), null);
 
   return (
     <PageShell>
@@ -117,29 +118,33 @@ export default function SheltersView() {
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          aria-pressed={filters.size === 0}
-          onClick={() => setFilters(new Set())}
-          className={`h-11 rounded-full border px-4 text-[0.875rem] font-semibold transition-colors ${
-            filters.size === 0 ? 'border-ob-accent bg-ob-accent text-ob-onaccent' : 'border-ob-border bg-ob-surface text-ob-accent hover:bg-ob-bg'
-          }`}
-        >
-          {t('shelters.filter.all')}
-        </button>
-        {FILTERS.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            aria-pressed={filters.has(f.key)}
-            onClick={() => toggle(f.key)}
-            className={`h-11 rounded-full border px-4 text-[0.875rem] font-semibold transition-colors ${
-              filters.has(f.key) ? 'border-ob-accent bg-ob-accent text-ob-onaccent' : 'border-ob-border bg-ob-surface text-ob-accent hover:bg-ob-bg'
-            }`}
-          >
-            {t(f.label)}
-          </button>
-        ))}
+        {!demo && (
+          <>
+            <button
+              type="button"
+              aria-pressed={filters.size === 0}
+              onClick={() => setFilters(new Set())}
+              className={`h-11 rounded-full border px-4 text-[0.875rem] font-semibold transition-colors ${
+                filters.size === 0 ? 'border-ob-accent bg-ob-accent text-ob-onaccent' : 'border-ob-border bg-ob-surface text-ob-accent hover:bg-ob-bg'
+              }`}
+            >
+              {t('shelters.filter.all')}
+            </button>
+            {FILTERS.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                aria-pressed={filters.has(f.key)}
+                onClick={() => toggle(f.key)}
+                className={`h-11 rounded-full border px-4 text-[0.875rem] font-semibold transition-colors ${
+                  filters.has(f.key) ? 'border-ob-accent bg-ob-accent text-ob-onaccent' : 'border-ob-border bg-ob-surface text-ob-accent hover:bg-ob-bg'
+                }`}
+              >
+                {t(f.label)}
+              </button>
+            ))}
+          </>
+        )}
         <div role="group" aria-label={t('shelters.viewAs')} className="ml-auto flex rounded-full border border-ob-border bg-ob-surface p-1">
           {(['list', 'map'] as const).map((v) => (
             <button
@@ -186,7 +191,7 @@ export default function SheltersView() {
         <>
           {view === 'map' && (
             <div className="mt-4 h-[50vh] overflow-hidden rounded-xl border border-ob-border">
-              <ShelterMap shelters={shown.map((x) => x.s)} />
+              <ShelterMap shelters={shown.map((x) => x.s)} statusKnown={!demo} />
             </div>
           )}
           {shown.length === 0 ? (
@@ -205,19 +210,21 @@ export default function SheltersView() {
                           <p className="mt-0.5 text-[0.875rem] text-ob-text">{t('shelters.distance', { miles: num(miles, 1) })}</p>
                         )}
                       </div>
-                      <Badge status={s.status} />
+                      {!demo && <Badge status={s.status} />}
                     </div>
-                    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.875rem] text-ob-text">
-                      <li className={`flex items-center gap-1.5 ${s.petFriendly ? '' : 'text-ob-muted'}`}>
-                        <PawIcon />
-                        {t(s.petFriendly ? 'shelters.pets' : 'shelters.noPets')}
-                      </li>
-                      <li className={`flex items-center gap-1.5 ${s.accessible ? '' : 'text-ob-muted'}`}>
-                        <AccessIcon />
-                        {t(s.accessible ? 'shelters.accessible' : 'shelters.notAccessible')}
-                      </li>
-                    </ul>
-                    {pct != null && s.capacity && (
+                    {!demo && (
+                      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.875rem] text-ob-text">
+                        <li className={`flex items-center gap-1.5 ${s.petFriendly ? '' : 'text-ob-muted'}`}>
+                          <PawIcon />
+                          {t(s.petFriendly ? 'shelters.pets' : 'shelters.noPets')}
+                        </li>
+                        <li className={`flex items-center gap-1.5 ${s.accessible ? '' : 'text-ob-muted'}`}>
+                          <AccessIcon />
+                          {t(s.accessible ? 'shelters.accessible' : 'shelters.notAccessible')}
+                        </li>
+                      </ul>
+                    )}
+                    {!demo && pct != null && s.capacity && (
                       <div className="mt-3">
                         <div className="flex justify-between text-[0.8125rem] text-ob-muted">
                           <span>{t('shelters.capacity')}</span>
@@ -231,7 +238,6 @@ export default function SheltersView() {
                       </div>
                     )}
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                      {demo && <span className="text-[0.75rem] font-medium text-ob-muted">{t('shelters.sample')}</span>}
                       <a
                         href={`https://maps.google.com/maps?daddr=${encodeURIComponent(s.address)}`}
                         target="_blank"

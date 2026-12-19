@@ -1,6 +1,7 @@
 'use client';
 
 import { useI18n } from '@/lib/i18n';
+import { FEATURES } from '@/lib/features';
 
 /* Map layer toggles. A checkbox list (the rail supplies the card) that lets
  * the user compose their own view:
@@ -31,7 +32,9 @@ export const DEFAULT_LAYERS: MapLayers = {
   reservoirs: false,
 };
 
-const LAYER_KEYS: Array<keyof MapLayers> = ['dots', 'ripples', 'shelters', 'roads', 'reports', 'reservoirs', 'wind', 'satellite'];
+const LAYER_KEYS: Array<keyof MapLayers> = (
+  ['dots', 'ripples', 'shelters', 'roads', 'reports', 'reservoirs', 'wind', 'satellite'] as const
+).filter((k) => (k !== 'roads' || FEATURES.roadsLayer) && (k !== 'reports' || FEATURES.communityReports));
 
 export default function LayerControl({
   layers,

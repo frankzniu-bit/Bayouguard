@@ -7,3 +7,4 @@ node_modules/
 .gstack/
 build/
 .vercel
+tsconfig.tsbuildinfo

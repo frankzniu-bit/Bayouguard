@@ -386,14 +386,21 @@ export const es: Record<MsgKey, string> = {
   'risk.sentence': "Riesgo de inundación {tier}. Al sensor más cercano, a {miles} mi, le faltan {buffer} pies para inundarse.",
   'risk.sentenceOver': "Riesgo de inundación {tier}. El sensor más cercano, a {miles} mi, está {buffer} pies por encima del nivel de inundación.",
   'risk.sentenceNoGauge': "Riesgo de inundación {tier}.",
+  'risk.ageMinutes': "La lectura del sensor tenía {minutes} min cuando la revisamos.",
+  'risk.ageHours': "La lectura del sensor tenía unas {hours} h cuando la revisamos.",
 
   // Drive verdict
   'drive.YES': "Puede manejar",
   'drive.CAUTION': "Maneje con precaución",
   'drive.NO': "No maneje",
-  'drive.YES.msg': "Calles despejadas. Condiciones normales para manejar.",
+  'drive.YES.msg': "El sensor más cercano no detecta inundación. Nunca maneje por calles con agua.",
   'drive.CAUTION.msg': "Algunas calles bajas podrían inundarse. Evite los pasos a desnivel.",
   'drive.NO.msg': "Riesgo de agua alta en las calles. Dé la vuelta, no se ahogue.",
+  'drive.NO.nws': "Hay un aviso oficial de inundación para esta dirección. No salga a la calle en carro.",
+  'drive.CAUTION.nws': "Hay una vigilancia o advertencia oficial de inundación para esta dirección. Evite las calles bajas y los pasos a desnivel.",
+  'drive.CAUTION.outlook': "La lluvia o la subida del agua podría inundar calles en las próximas 6 horas. Evite las calles bajas y los pasos a desnivel.",
+  'drive.CAUTION.unverified': "No pudimos obtener una lectura actual de un sensor cercano. Revise las alertas oficiales antes de manejar.",
+  'drive.alertsUnchecked': "No pudimos revisar las alertas del Servicio Meteorológico Nacional en este momento. Consulte weather.gov antes de salir.",
 
   // Outlook
   'outlook.title': "Próximas 6 horas",

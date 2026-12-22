@@ -18,6 +18,7 @@ import { useFloodData } from '@/lib/useFloodData';
 import { useI18n, type MsgKey } from '@/lib/i18n';
 import { writeLastSearch } from '@/lib/savedAddress';
 import { rainBucket } from '@/lib/outlook';
+import { actionTier } from '@/lib/drive';
 import type { FloodView, Tier } from '@/lib/types';
 import { TIER_INK } from '@/lib/theme';
 
@@ -94,6 +95,7 @@ export default function CheckView({
     );
   } else {
     const tier = snap.risk.tier;
+    const todoTier = actionTier(tier, snap.drive);
     const o = snap.outlook;
     body = (
       <div className="mt-5 flex flex-col gap-6">
@@ -109,9 +111,9 @@ export default function CheckView({
           </a>
         )}
 
-        <NwsAlerts center={view.center} large />
+        <NwsAlerts alerts={snap.alerts} large />
 
-        <DriveCard drive={snap.drive} large />
+        <DriveCard drive={snap.drive} alertsChecked={snap.alerts != null} large />
 
         <section className="rounded-xl border border-ob-border bg-ob-surface p-5">
           <h2 className="mb-3 text-[1rem] font-medium text-ob-muted">{t('check.risk')}</h2>
@@ -133,9 +135,9 @@ export default function CheckView({
         <section>
           <h2 className="text-[1.375rem] font-semibold text-ob-text">{t('check.todo')}</h2>
           <ul className="mt-3 flex flex-col gap-2">
-            {TODO[tier].map((k) => (
+            {TODO[todoTier].map((k) => (
               <li key={k} className="flex gap-3 text-[1.125rem] leading-snug text-ob-text">
-                <span aria-hidden className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TIER_INK[tier] }} />
+                <span aria-hidden className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TIER_INK[todoTier] }} />
                 {t(k)}
               </li>
             ))}

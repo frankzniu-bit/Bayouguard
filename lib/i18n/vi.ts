@@ -387,14 +387,21 @@ export const vi: Record<MsgKey, string> = {
   'risk.sentence': "Nguy cơ ngập: {tier}. Cảm biến gần nhất, cách {miles} dặm, còn {buffer} ft nữa mới tới mức lũ.",
   'risk.sentenceOver': "Nguy cơ ngập: {tier}. Cảm biến gần nhất, cách {miles} dặm, đang vượt mức lũ {buffer} ft.",
   'risk.sentenceNoGauge': "Nguy cơ ngập: {tier}.",
+  'risk.ageMinutes': "Số đo của cảm biến đã có từ {minutes} phút trước khi chúng tôi kiểm tra.",
+  'risk.ageHours': "Số đo của cảm biến đã có từ khoảng {hours} giờ trước khi chúng tôi kiểm tra.",
 
   // Drive verdict
   'drive.YES': "Có thể lái xe",
   'drive.CAUTION': "Lái xe cẩn thận",
   'drive.NO': "Không nên lái xe",
-  'drive.YES.msg': "Đường thông thoáng. Lái xe bình thường.",
+  'drive.YES.msg': "Cảm biến gần nhất không phát hiện ngập. Đừng bao giờ lái xe qua đường có nước.",
   'drive.CAUTION.msg': "Một số đoạn đường thấp có thể bị ngập. Tránh các đường chui.",
   'drive.NO.msg': "Đường có nguy cơ ngập sâu. Hãy quay đầu, đừng liều lội nước.",
+  'drive.NO.nws': "Địa chỉ này đang có cảnh báo lũ chính thức. Đừng lái xe ra đường.",
+  'drive.CAUTION.nws': "Địa chỉ này đang có thông báo theo dõi hoặc khuyến cáo lũ chính thức. Tránh đường thấp và đường chui.",
+  'drive.CAUTION.outlook': "Mưa hoặc nước dâng có thể làm ngập đường trong 6 giờ tới. Tránh đường thấp và đường chui.",
+  'drive.CAUTION.unverified': "Chúng tôi không lấy được số đo hiện tại từ cảm biến gần bạn. Hãy xem cảnh báo chính thức trước khi lái xe.",
+  'drive.alertsUnchecked': "Hiện chúng tôi không kiểm tra được cảnh báo của Sở Khí tượng Quốc gia. Hãy xem weather.gov trước khi đi.",
 
   // Outlook
   'outlook.title': "6 giờ tới",

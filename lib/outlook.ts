@@ -14,7 +14,7 @@ import { classifyTrend } from './trend';
 
 // Rain that meaningfully moves Houston bayous (inches over 6h).
 const RAIN_WATCH_IN = 0.5;
-const RAIN_WARNING_IN = 1.5;
+export const RAIN_WARNING_IN = 1.5;
 
 export function buildOutlook(
   bufferFt: number,

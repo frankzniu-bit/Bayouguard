@@ -11,6 +11,7 @@
 
 import type { BackendGauge } from './contract';
 import { tierForBuffer } from './contract';
+import { remember } from './freshness';
 
 export interface GaugeExtra {
   trend: number; // ft/hr; >0 rising, <0 falling
@@ -94,14 +95,20 @@ function centralToIso(local: string | undefined): string {
 
 /* Fetch the feed once and derive the trend extras and a gauge list from it.
  * Empty on any failure — the feed is enrichment and a fallback, never the
- * only source. */
-export async function getHcfws(timeoutMs = 8000): Promise<HcfwsData> {
+ * only source. `cached` allows Next's stale-first cache, for pages that are
+ * built ahead of time and show no risk answer. */
+export function getHcfws(timeoutMs = 8000, cached = false): Promise<HcfwsData> {
+  if (cached) return loadFeed(timeoutMs, { next: { revalidate: 60 } });
+  return remember('hcfws', 60_000, () => loadFeed(timeoutMs, { cache: 'no-store' }), (d) => d.extras.size > 0);
+}
+
+async function loadFeed(timeoutMs: number, caching: RequestInit): Promise<HcfwsData> {
   const extras = new Map<number, GaugeExtra>();
   const gauges: FeedGauge[] = [];
   try {
     const res = await fetch(FEED_URL, {
       headers: { Referer: 'https://www.harriscountyfws.org/' },
-      next: { revalidate: 60 },
+      ...caching,
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) return { extras, gauges };

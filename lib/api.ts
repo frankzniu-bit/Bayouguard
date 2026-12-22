@@ -12,7 +12,6 @@ import type {
   RiskSnapshot,
   Tier,
   BayouReading,
-  DriveVerdict,
   GaugePoint,
   FloodView,
   DataSource,
@@ -30,6 +29,9 @@ import { geocode, inServiceArea } from './geocode';
 import { getConditions } from './weather';
 import { getHcfws, type GaugeExtra } from './hcfws';
 import { buildOutlook } from './outlook';
+import { driveVerdict } from './drive';
+import { isStaleReading, readingAge, remember } from './freshness';
+import { getNwsAlerts } from './nws';
 import { DEMO_GAUGES } from './fixtures';
 import { gaugeName } from './gaugeNames';
 import { haversine } from './geo';
@@ -94,19 +96,6 @@ function scoreFromBuffer(bufferFt: number): number {
   return Math.max(5, Math.round(24 - (bufferFt - 10)));
 }
 
-// Backend has no drive verdict; derive it from the risk tier.
-function driveFromTier(tier: Tier): DriveVerdict {
-  switch (tier) {
-    case 'CRITICAL':
-    case 'HIGH':
-      return { state: 'NO' };
-    case 'MEDIUM':
-      return { state: 'CAUTION' };
-    default:
-      return { state: 'YES' };
-  }
-}
-
 function zipFromAddress(address: string): string {
   const m = address.match(/\b(\d{5})(?:-\d{4})?\b/);
   return m ? m[1] : '';
@@ -149,14 +138,19 @@ export interface GaugeLoad {
 export async function loadGauges(
   timeoutMs = WARM_TIMEOUT_MS,
   hcfws?: Promise<Awaited<ReturnType<typeof getHcfws>>>,
+  cached = false,
 ): Promise<GaugeLoad> {
-  const live = await backendGet(
-    '/gauges',
-    timeoutMs,
-    (v): v is { gauges: BackendGauge[] } =>
-      Array.isArray((v as { gauges?: unknown })?.gauges),
-    { next: { revalidate: 60 } },
-  );
+  const get = (init?: { next: { revalidate: number } }) =>
+    backendGet(
+      '/gauges',
+      timeoutMs,
+      (v): v is { gauges: BackendGauge[] } =>
+        Array.isArray((v as { gauges?: unknown })?.gauges),
+      init,
+    );
+  const live = await (cached
+    ? get({ next: { revalidate: 60 } })
+    : remember('gauges', 60_000, () => get(), (r) => r.ok));
   if (live.ok) {
     const gauges = live.data.gauges.filter(isBackendGauge);
     if (gauges.length > 0) return { gauges, source: 'backend', timedOut: false };
@@ -192,10 +186,11 @@ function gaugeOnlySource(load: GaugeLoad): DataSource {
   return load.source === 'backend' ? 'live' : load.source === 'hcfws' ? 'partial' : 'demo';
 }
 
-/** Gauges only — the map before any address is searched. */
-export async function getGaugeView(timeoutMs = WARM_TIMEOUT_MS): Promise<FloodView> {
-  const hcfws = getHcfws();
-  const [load, { extras }] = await Promise.all([loadGauges(timeoutMs, hcfws), hcfws]);
+/** Gauges only — the map before any address is searched. `cached` keeps a
+ * prebuilt page static, at the price of possibly old readings. */
+export async function getGaugeView(timeoutMs = WARM_TIMEOUT_MS, cached = false): Promise<FloodView> {
+  const hcfws = getHcfws(undefined, cached);
+  const [load, { extras }] = await Promise.all([loadGauges(timeoutMs, hcfws, cached), hcfws]);
   return {
     snapshot: null,
     center: null,
@@ -263,19 +258,30 @@ export async function getFloodView(
     `/risk?address=${encodeURIComponent(resolvedAddress)}` +
     `&lat=${geo.lat}&lng=${geo.lng}&lang=${lang}`;
 
-  const [risk, load, { weather, rain }, { extras }] = await Promise.all([
+  const [risk, load, { weather, rain }, { extras }, alerts] = await Promise.all([
     backendGet<BackendRisk>(riskPath, timeoutMs, isBackendRisk),
     loadGauges(timeoutMs, hcfws),
     getConditions(geo.lat, geo.lng),
     hcfws,
+    getNwsAlerts(geo.lat, geo.lng),
   ]);
 
-  const sorted = byDistance(load.gauges, geo.lat, geo.lng);
+  const all = byDistance(load.gauges, geo.lat, geo.lng);
+  const now = Date.now();
+  const reporting = all.filter(({ g }) => !isStaleReading(extras.get(g.id)?.readAt, now));
+  const staleReading = all.length > 0 && reporting.length === 0;
+  const sorted = staleReading ? all : reporting;
   const nearest = sorted[0] ?? null;
+  // The backend scores from the closest gauge without checking its age, so its
+  // answer only counts when that gauge is still reporting.
+  const scoredFromStuckGauge = all.length > 0 && nearest !== all[0];
   const nearestName = nearest ? nameOf(nearest.g, extras) : null;
+  const age = nearest ? readingAge(extras.get(nearest.g.id)?.readAt, now) : null;
+  const reading = { readingAgeMin: age == null ? null : Math.round(age / 60_000), staleReading };
 
   let riskSnapshot: RiskSnapshot;
-  if (risk.ok) {
+  const modelUsable = risk.ok && !scoredFromStuckGauge;
+  if (modelUsable) {
     const r = risk.data;
     const source: RiskSource = r.model_used === 'ML' ? 'model' : 'rules';
     riskSnapshot = {
@@ -288,6 +294,7 @@ export async function getFloodView(
       bufferFt: r.buffer_ft,
       nearestMiles: r.nearest_gauge_distance_miles,
       nearestName,
+      ...reading,
       backendMessage: r.message,
       updatedAt: new Date().toISOString(),
     };
@@ -306,6 +313,7 @@ export async function getFloodView(
       bufferFt: nearest ? buffer : null,
       nearestMiles: nearest ? Math.round(nearest.miles * 100) / 100 : null,
       nearestName,
+      ...reading,
       updatedAt: new Date().toISOString(),
     };
   }
@@ -322,7 +330,13 @@ export async function getFloodView(
   const snapshot: HomeSnapshot = {
     risk: riskSnapshot,
     weather,
-    drive: driveFromTier(riskSnapshot.tier),
+    drive: driveVerdict({
+      tier: riskSnapshot.tier,
+      outlook,
+      alerts,
+      currentReading: nearest != null && !staleReading && riskSnapshot.source !== 'demo',
+    }),
+    alerts,
     bayous: nearestBayous(sorted, extras),
     rain: rain ?? undefined,
     outlook,
@@ -330,9 +344,9 @@ export async function getFloodView(
 
   const gaugesLive = load.source === 'backend';
   const dataSource: DataSource =
-    risk.ok && gaugesLive
+    modelUsable && gaugesLive
       ? 'live'
-      : risk.ok || gaugesLive || load.source === 'hcfws'
+      : modelUsable || gaugesLive || load.source === 'hcfws'
         ? 'partial'
         : 'demo';
 

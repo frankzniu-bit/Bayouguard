@@ -5,9 +5,15 @@
 
 import type { DriveVerdict, Tier } from '@/lib/types';
 import { TIER_INK, TIER_TINT } from '@/lib/theme';
-import { useI18n } from '@/lib/i18n';
+import { useI18n, type MsgKey } from '@/lib/i18n';
 
 const TONE: Record<DriveVerdict['state'], Tier> = { YES: 'LOW', CAUTION: 'MEDIUM', NO: 'HIGH' };
+
+function messageKey({ state, reason }: DriveVerdict): MsgKey {
+  if (state === 'NO' && reason === 'nws') return 'drive.NO.nws';
+  if (state === 'CAUTION' && reason !== 'sensor') return `drive.CAUTION.${reason}`;
+  return `drive.${state}.msg`;
+}
 
 function Icon({ state, large }: { state: DriveVerdict['state']; large?: boolean }) {
   const size = large ? 'h-10 w-10' : 'h-8 w-8';
@@ -36,7 +42,16 @@ function Icon({ state, large }: { state: DriveVerdict['state']; large?: boolean 
   );
 }
 
-export default function DriveCard({ drive, large = false }: { drive: DriveVerdict; large?: boolean }) {
+export default function DriveCard({
+  drive,
+  alertsChecked,
+  large = false,
+}: {
+  drive: DriveVerdict;
+  /** False when NWS couldn't be reached, so silence isn't read as "no alerts". */
+  alertsChecked: boolean;
+  large?: boolean;
+}) {
   const { t } = useI18n();
   const tone = TONE[drive.state];
   return (
@@ -52,7 +67,10 @@ export default function DriveCard({ drive, large = false }: { drive: DriveVerdic
         <Icon state={drive.state} large={large} />
         <p className={`font-bold leading-tight tracking-[-0.01em] ${large ? 'text-[2rem]' : 'text-[1.5rem]'}`}>{t(`drive.${drive.state}`)}</p>
       </div>
-      <p className={`mt-1.5 leading-snug text-ob-text ${large ? 'text-[1.125rem]' : 'text-[0.875rem]'}`}>{t(`drive.${drive.state}.msg`)}</p>
+      <p className={`mt-1.5 leading-snug text-ob-text ${large ? 'text-[1.125rem]' : 'text-[0.875rem]'}`}>{t(messageKey(drive))}</p>
+      {!alertsChecked && (
+        <p className={`mt-1.5 leading-snug text-ob-text ${large ? 'text-[1rem]' : 'text-[0.8125rem]'}`}>{t('drive.alertsUnchecked')}</p>
+      )}
     </section>
   );
 }

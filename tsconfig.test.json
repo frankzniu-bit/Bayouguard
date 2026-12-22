@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "incremental": false,
+    "isolatedModules": false,
+    "module": "commonjs",
+    "moduleResolution": "node10",
+    "ignoreDeprecations": "5.0",
+    "outDir": "build/test",
+    "rootDir": ".",
+    "plugins": []
+  },
+  "include": ["next-env.d.ts", "tests/**/*.ts"]
+}

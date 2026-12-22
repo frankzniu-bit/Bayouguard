@@ -1,4 +1,5 @@
 import type { RawTier } from './contract';
+import type { NwsAlert } from './nws';
 
 export type Tier = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
@@ -21,6 +22,10 @@ export interface RiskSnapshot {
   bufferFt: number | null;        // headroom at the nearest gauge
   nearestMiles: number | null;    // distance to that gauge
   nearestName: string | null;
+  /** Age of that gauge's reading when we checked; null when undated. */
+  readingAgeMin: number | null;
+  /** Every gauge we could use has stopped reporting. */
+  staleReading: boolean;
   /** The backend's English sentence — debugging only, never shown raw. */
   backendMessage?: string;
   updatedAt: string;      // ISO timestamp
@@ -53,6 +58,8 @@ export interface RainForecast {
 
 export interface DriveVerdict {
   state: 'YES' | 'CAUTION' | 'NO';
+  /** What decided it; the UI words it. */
+  reason: 'sensor' | 'nws' | 'outlook' | 'unverified';
 }
 
 // Where the water is heading over the next ~6 hours. Combines the nearest
@@ -71,6 +78,8 @@ export interface HomeSnapshot {
   risk: RiskSnapshot;
   weather: WeatherNow | null;
   drive: DriveVerdict;
+  /** Active NWS flood alerts here; null when NWS couldn't be reached. */
+  alerts: NwsAlert[] | null;
   bayous: BayouReading[];
   rain?: RainForecast;
   outlook?: Outlook;

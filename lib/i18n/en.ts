@@ -384,14 +384,21 @@ export const en = {
   'risk.sentence': "{tier} flood risk. The nearest sensor, {miles} mi away, has {buffer} ft of room before it floods.",
   'risk.sentenceOver': "{tier} flood risk. The nearest water sensor, {miles} mi away, is {buffer} ft over its flood level.",
   'risk.sentenceNoGauge': "{tier} flood risk.",
+  'risk.ageMinutes': "Sensor reading was {minutes} min old when we checked.",
+  'risk.ageHours': "Sensor reading was about {hours} h old when we checked.",
 
   // Drive verdict
   'drive.YES': "Safe to drive",
   'drive.CAUTION': "Drive with caution",
   'drive.NO': "Do not drive",
-  'drive.YES.msg': "Roads clear. Normal driving conditions.",
+  'drive.YES.msg': "No flooding detected at the nearest sensor. Never drive through water on the road.",
   'drive.CAUTION.msg': "Some low-lying roads may flood. Avoid underpasses.",
   'drive.NO.msg': "High-water risk on local roads. Turn around, don’t drown.",
+  'drive.NO.nws': "An official flood warning covers this address. Stay off the roads.",
+  'drive.CAUTION.nws': "An official flood watch or advisory covers this address. Avoid low roads and underpasses.",
+  'drive.CAUTION.outlook': "Rain or rising water could flood roads in the next 6 hours. Avoid low roads and underpasses.",
+  'drive.CAUTION.unverified': "We couldn’t get a current sensor reading near you. Check official alerts before you drive.",
+  'drive.alertsUnchecked': "We couldn’t check National Weather Service alerts just now. Look at weather.gov before you go.",
 
   // Outlook
   'outlook.title': "Next 6 hours",

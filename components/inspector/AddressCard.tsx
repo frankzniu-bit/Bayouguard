@@ -54,7 +54,7 @@ export default function AddressCard({
   detailsOnly?: boolean;
 }) {
   const { t, num } = useI18n();
-  const { risk, weather, drive, bayous, rain, outlook } = snapshot;
+  const { risk, weather, drive, alerts, bayous, rain, outlook } = snapshot;
 
   const forecastUrl = FEATURES.forecastChart && center
     ? `/api/forecast?lat=${center.lat}&lng=${center.lng}&score=${risk.score}&level=${outlook?.level ?? 'CLEAR'}`
@@ -72,9 +72,9 @@ export default function AddressCard({
           <p className="text-[0.75rem] font-medium text-ob-muted">{t('insp.yourLocation')}</p>
           <h2 className="mb-3 text-[1.125rem] font-semibold leading-snug text-ob-text">{risk.address}</h2>
           <div className="mb-3 empty:hidden">
-            <NwsAlerts center={center} />
+            <NwsAlerts alerts={alerts} />
           </div>
-          <DriveCard drive={drive} />
+          <DriveCard drive={drive} alertsChecked={alerts != null} />
           <div className="mt-5">
             <RiskArc risk={risk} />
           </div>

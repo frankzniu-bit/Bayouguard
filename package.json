@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "tsc -p tsconfig.test.json && NEXT_PUBLIC_API_BASE_URL=http://backend.test node --test build/test/tests/*.test.js"
   },
   "dependencies": {
     "framer-motion": "^11.3.0",

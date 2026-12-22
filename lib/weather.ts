@@ -3,14 +3,25 @@
  * the cached answer for ten minutes. */
 
 import type { WeatherNow, RainForecast } from './types';
+import { remember } from './freshness';
 
 const FORECAST_HOURS = 12;
 
-export async function getConditions(
-  lat: number,
-  lng: number,
-  timeoutMs = 6000,
-): Promise<{ weather: WeatherNow | null; rain: RainForecast | null }> {
+interface Conditions {
+  weather: WeatherNow | null;
+  rain: RainForecast | null;
+}
+
+export function getConditions(lat: number, lng: number, timeoutMs = 6000): Promise<Conditions> {
+  return remember(
+    `weather:${lat.toFixed(2)},${lng.toFixed(2)}`,
+    600_000,
+    () => loadConditions(lat, lng, timeoutMs),
+    (c) => c.rain != null,
+  );
+}
+
+async function loadConditions(lat: number, lng: number, timeoutMs: number): Promise<Conditions> {
   const url =
     'https://api.open-meteo.com/v1/forecast' +
     `?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}` +
@@ -20,7 +31,7 @@ export async function getConditions(
     '&timezone=America%2FChicago';
 
   try {
-    const res = await fetch(url, { next: { revalidate: 600 }, signal: AbortSignal.timeout(timeoutMs) });
+    const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) return { weather: null, rain: null };
     const data = await res.json();
     return { weather: toWeather(data?.current), rain: toRain(data?.hourly) };

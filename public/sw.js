@@ -5,7 +5,7 @@
  *    when offline with X-BayouGuard-Offline so the page can say how old it is
  * Bump VERSION to drop every old cache on the next visit. */
 
-const VERSION = 'bayouguard-v1';
+const VERSION = 'bayouguard-v2';
 const SHELL = ['/map', '/shelters', '/about', '/manifest.webmanifest', '/icons/192', '/icons/512'];
 const LAST_FLOOD = '/__bayouguard/last-flood';
 

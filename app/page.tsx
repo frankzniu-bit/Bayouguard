@@ -6,7 +6,7 @@ export const revalidate = 60;
 
 async function networkLine(): Promise<{ total: number; near: number; live: boolean } | null> {
   const view = await Promise.race([
-    getGaugeView(3000).catch(() => null),
+    getGaugeView(3000, true).catch(() => null),
     new Promise<null>((r) => setTimeout(() => r(null), 3500)),
   ]);
   if (!view || view.gaugeSource === 'demo') return null;

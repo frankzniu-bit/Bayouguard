@@ -14,6 +14,9 @@ const ARC = 'M 12 64 A 52 52 0 0 1 116 64';
 export default function RiskArc({ risk, large = false }: { risk: RiskSnapshot; large?: boolean }) {
   const { t, num } = useI18n();
   const sentence = riskSentence(risk, t, num);
+  const age = risk.readingAgeMin;
+  const ageText =
+    age == null ? null : age >= 120 ? t('risk.ageHours', { hours: num(age / 60, 0) }) : t('risk.ageMinutes', { minutes: age });
   return (
     <section
       role="status"
@@ -55,6 +58,14 @@ export default function RiskArc({ risk, large = false }: { risk: RiskSnapshot; l
       <p className={`mt-2 leading-relaxed text-ob-text ${large ? 'text-[1.0625rem]' : 'text-[0.875rem]'}`} title={risk.backendMessage}>
         {sentence}
       </p>
+      {ageText && (
+        <p
+          className={`mt-1 ${risk.staleReading ? 'font-medium' : 'text-ob-muted'} ${large ? 'text-[0.9375rem]' : 'text-[0.75rem]'}`}
+          style={risk.staleReading ? { color: TIER_INK.MEDIUM } : undefined}
+        >
+          {ageText}
+        </p>
+      )}
     </section>
   );
 }

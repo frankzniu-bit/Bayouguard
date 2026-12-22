@@ -53,7 +53,13 @@ Sample data is never shown to users. Features with nothing real behind them are 
 
 **Open shelters** (`lib/femaShelters.ts`, `/api/shelters`): shelters open now in greater Houston from FEMA's public Open Shelters layer (free, keyless; FEMA checks for changes about every 20 minutes). Blank pet or access fields show as "ask before you go". When none are listed, or FEMA is unreachable, the page says which and shows possible venues (`lib/shelterVenues.ts`) marked not confirmed open. If FEMA fails, a backend `GET /shelters` is tried.
 
-**Official NWS alerts** (`lib/nws.ts`, `/api/nws-alerts`): active flood, flash flood, storm surge and tropical warnings, watches and advisories from api.weather.gov for the searched point, shown above the drive verdict on `/check` and in the map's address panel. Free and keyless; silent when there are none or NWS is unreachable.
+**Official NWS alerts** (`lib/nws.ts`, `/api/nws-alerts`): active flood, flash flood, storm surge and tropical warnings, watches and advisories from api.weather.gov for the searched point, shown above the drive verdict on `/check` and in the map's address panel. Free and keyless; silent when there are none. When NWS is unreachable, the drive card says alerts couldn't be checked. The alerts now travel with `/api/flood`; the app no longer calls `/api/nws-alerts` itself, but it is handy for checking the feed by hand.
+
+**Drive verdict** (`lib/drive.ts`): the strictest answer among the risk tier, NWS alerts (warning: do not drive; watch or advisory: caution), the 6-hour outlook (worsening, or 1.5 in of rain or more: caution), and whether there is a current reading (none, or demo data: caution).
+
+**Reading age** (`lib/freshness.ts`): a gauge silent for over 6 hours is skipped for the address's score, outlook and nearest-sensor list. If the backend scored from such a gauge, its score is replaced by the nearest-sensor estimate. The backend should skip these gauges too. Risk answers no longer use Next's `revalidate`, which served hours-old readings to the first visitor after a quiet spell.
+
+**Tests:** `npm test` (Node's built-in runner, no extra packages) covers the verdict, outlook, reading age, and `getFloodView` with every outside service faked.
 
 When `/gauges` itself is down, the map uses the Harris County feed's own readings ("Partial data"), then demo fixtures at real HCFWS sites ("Demo data").
 

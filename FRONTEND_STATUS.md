@@ -57,7 +57,7 @@ Sample data is never shown to users. Features with nothing real behind them are 
 
 **Drive verdict** (`lib/drive.ts`): the strictest answer among the risk tier, NWS alerts (warning: do not drive; watch or advisory: caution), the 6-hour outlook (worsening, or 1.5 in of rain or more: caution), and whether there is a current reading (none, or demo data: caution).
 
-**Reading age** (`lib/freshness.ts`): a gauge silent for over 6 hours is skipped for the address's score, outlook and nearest-sensor list. If the backend scored from such a gauge, its score is replaced by the nearest-sensor estimate. The backend should skip these gauges too. Risk answers no longer use Next's `revalidate`, which served hours-old readings to the first visitor after a quiet spell.
+**Reading age** (`lib/freshness.ts`): a gauge silent for over 6 hours is skipped for the address's score, outlook and nearest-sensor list. The model is asked about the nearest gauge that is still reporting, at that gauge's own location, and the answer is shared by everyone near it until the reading changes (10 minutes at most). This also avoids a backend bug: `/risk` returns 500 when the closest site has no water level (about 8% of a grid over Houston on 2026-12-21). The backend should skip silent gauges and sites with no level. Risk answers no longer use Next's `revalidate`, which served hours-old readings to the first visitor after a quiet spell.
 
 **Tests:** `npm test` (Node's built-in runner, no extra packages) covers the verdict, outlook, reading age, and `getFloodView` with every outside service faked.
 

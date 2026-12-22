@@ -72,26 +72,34 @@ export async function backendGet<T>(
   }
 }
 
+/* The promise's value, or null if it takes longer than `ms`. */
+async function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  try {
+    return await Promise.race([promise, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /* backendGet, shared: identical calls made together become one, and a good
- * answer is reused for 60 s. The path is the key, address included, so an
- * answer only ever goes to someone who asked that exact question. */
+ * answer is reused for `ttlMs`. */
 async function sharedGet<T>(
   path: string,
   timeoutMs: number,
   validate: (v: unknown) => v is T,
+  { key = path, ttlMs = 60_000, keep = () => true }: { key?: string; ttlMs?: number; keep?: (v: T) => boolean } = {},
 ): Promise<Fetched<T>> {
   const deadline = performance.now() + timeoutMs;
   for (;;) {
     const left = Math.ceil(deadline - performance.now());
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<Fetched<T>>((resolve) => {
-      timer = setTimeout(() => resolve({ ok: false, timedOut: true }), left);
-    });
-    const r = await Promise.race([
-      remember(path, 60_000, () => backendGet(path, left, validate), (x) => x.ok),
-      late,
-    ]);
-    clearTimeout(timer);
+    const r = (await within(
+      remember(key, ttlMs, () => backendGet(path, left, validate), (x) => x.ok && keep(x.data)),
+      left,
+    )) ?? { ok: false, timedOut: true };
     // The shared call may have been started by someone with less time to spare.
     if (r.ok || !r.timedOut || deadline - performance.now() < 100) return r;
   }
@@ -156,6 +164,52 @@ function nearestBayous(
     spark: [g.current_level_ft, g.current_level_ft],
     trend: g.trend ?? extras.get(g.id)?.trend,
   }));
+}
+
+const FEED_WAIT_MS = 1_000;
+const RISK_REUSE_MS = 600_000;
+const ADDRESS_SLOT = '{address}';
+
+/* The model's answer for the nearest gauge that is still reporting.
+ *
+ * /risk scores the closest gauge site and nothing else about the address, so
+ * we ask at the gauge itself. Everyone near that gauge can then share the
+ * answer, no address leaves this server, and we avoid the 500 /risk gives when
+ * the closest site has no water level. An answer is reused only while the
+ * gauge's reading is unchanged. Null when there is no real gauge to ask about. */
+async function gaugeRisk(
+  lat: number,
+  lng: number,
+  lang: string,
+  timeoutMs: number,
+  hcfws: ReturnType<typeof getHcfws>,
+  load: Promise<GaugeLoad>,
+): Promise<{ gaugeId: number; risk: Fetched<BackendRisk> } | null> {
+  // The feed is the faster list and the only one that dates its readings.
+  const feed = await within(hcfws, FEED_WAIT_MS);
+  let gauges: NamedGauge[] = feed?.gauges ?? [];
+  if (gauges.length === 0) {
+    const other = await load;
+    if (other.source === 'demo') return null;
+    gauges = other.gauges;
+  }
+  const now = Date.now();
+  const sorted = byDistance(gauges, lat, lng);
+  const { g } = sorted.find((x) => !isStaleReading(feed?.extras.get(x.g.id)?.readAt, now)) ?? sorted[0];
+  const path =
+    `/risk?address=${encodeURIComponent(ADDRESS_SLOT)}` +
+    `&lat=${g.latitude}&lng=${g.longitude}&lang=${lang}`;
+  const risk = await sharedGet(path, timeoutMs, isBackendRisk, {
+    key: `${path}#${g.current_level_ft}/${g.flood_level_ft}`,
+    ttlMs: RISK_REUSE_MS,
+    // The backend may already have a newer reading than we do: use it, don't keep it.
+    keep: (r) => Math.abs(r.buffer_ft - g.buffer_ft) < 0.06,
+  });
+  // Far from every gauge it knows, the backend would be scoring something else.
+  if (risk.ok && risk.data.nearest_gauge_distance_miles > 0.1) {
+    return { gaugeId: g.id, risk: { ok: false, timedOut: false } };
+  }
+  return { gaugeId: g.id, risk };
 }
 
 export interface GaugeLoad {
@@ -277,17 +331,18 @@ export async function getFloodView(
   }
 
   const lang = opts.lang && /^(en|es|vi)$/.test(opts.lang) ? opts.lang : 'en';
-  const riskPath =
-    `/risk?address=${encodeURIComponent(resolvedAddress)}` +
-    `&lat=${geo.lat}&lng=${geo.lng}&lang=${lang}`;
+  const gauges = loadGauges(timeoutMs, hcfws);
 
-  const [risk, load, { weather, rain }, { extras }, alerts] = await Promise.all([
-    sharedGet<BackendRisk>(riskPath, timeoutMs, isBackendRisk),
-    loadGauges(timeoutMs, hcfws),
+  const [scored, load, { weather, rain }, { extras }, firstAlerts] = await Promise.all([
+    gaugeRisk(geo.lat, geo.lng, lang, timeoutMs, hcfws, gauges),
+    gauges,
     getConditions(geo.lat, geo.lng),
     hcfws,
     getNwsAlerts(geo.lat, geo.lng),
   ]);
+  // A waking backend takes many seconds, so look at the alerts again: free
+  // while they're recent. If that fails, what we just saw still stands.
+  const alerts = firstAlerts && ((await getNwsAlerts(geo.lat, geo.lng)) ?? firstAlerts);
 
   const all = byDistance(load.gauges, geo.lat, geo.lng);
   const now = Date.now();
@@ -295,17 +350,16 @@ export async function getFloodView(
   const staleReading = all.length > 0 && reporting.length === 0;
   const sorted = staleReading ? all : reporting;
   const nearest = sorted[0] ?? null;
-  // The backend scores from the closest gauge without checking its age, so its
-  // answer only counts when that gauge is still reporting.
-  const scoredFromStuckGauge = all.length > 0 && nearest !== all[0];
   const nearestName = nearest ? nameOf(nearest.g, extras) : null;
   const age = nearest ? readingAge(extras.get(nearest.g.id)?.readAt, now) : null;
   const reading = { readingAgeMin: age == null ? null : Math.round(age / 60_000), staleReading };
 
   let riskSnapshot: RiskSnapshot;
-  const modelUsable = risk.ok && !scoredFromStuckGauge;
-  if (modelUsable) {
-    const r = risk.data;
+  const risk = scored?.risk;
+  // The score only counts for the gauge we show it against.
+  const model = risk?.ok && scored?.gaugeId === nearest?.g.id ? risk.data : null;
+  if (model && nearest) {
+    const r = model;
     const source: RiskSource = r.model_used === 'ML' ? 'model' : 'rules';
     riskSnapshot = {
       address: resolvedAddress,
@@ -315,10 +369,13 @@ export async function getFloodView(
       rawTier: rawTier(r.risk_tier),
       source,
       bufferFt: r.buffer_ft,
-      nearestMiles: r.nearest_gauge_distance_miles,
+      nearestMiles: Math.round(nearest.miles * 100) / 100,
       nearestName,
       ...reading,
-      backendMessage: r.message,
+      // Asked at the gauge, so the first distance in it is always 0.0.
+      backendMessage: r.message
+        ?.replace(/\b0\.0\b/, nearest.miles.toFixed(1))
+        .replace(ADDRESS_SLOT, () => resolvedAddress),
       updatedAt: new Date().toISOString(),
     };
   } else {
@@ -367,9 +424,9 @@ export async function getFloodView(
 
   const gaugesLive = load.source === 'backend';
   const dataSource: DataSource =
-    modelUsable && gaugesLive
+    model && gaugesLive
       ? 'live'
-      : modelUsable || gaugesLive || load.source === 'hcfws'
+      : model || gaugesLive || load.source === 'hcfws'
         ? 'partial'
         : 'demo';
 
@@ -380,7 +437,7 @@ export async function getFloodView(
     gauges: opts.lite ? [] : toGaugePoints(load.gauges, extras),
     dataSource,
     gaugeSource: load.source,
-    backendTimedOut: (!risk.ok && risk.timedOut) || load.timedOut,
+    backendTimedOut: (risk?.ok === false && risk.timedOut) || load.timedOut,
     fetchedAt: new Date().toISOString(),
   };
 }

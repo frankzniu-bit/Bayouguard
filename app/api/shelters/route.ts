@@ -9,5 +9,5 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const shelters = await getShelters();
   if (!shelters) return NextResponse.json({ error: 'shelter list unavailable' }, { status: 502 });
-  return NextResponse.json(shelters, { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=120' } });
+  return NextResponse.json(shelters, { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=60' } });
 }

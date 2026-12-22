@@ -3,6 +3,7 @@ import { DM_Serif_Display, Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { LanguageProvider } from '@/lib/i18n';
 import ServiceWorker from '@/components/ServiceWorker';
+import VisitCounter from '@/components/VisitCounter';
 
 const inter = Inter({
   subsets: ['latin', 'vietnamese'],
@@ -69,6 +70,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <ServiceWorker />
         </LanguageProvider>
+        <VisitCounter />
       </body>
     </html>
   );

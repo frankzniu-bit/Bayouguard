@@ -10,6 +10,7 @@
     "test": "tsc -p tsconfig.test.json && NEXT_PUBLIC_API_BASE_URL=http://backend.test node --test build/test/tests/*.test.js"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "framer-motion": "^11.3.0",
     "html2canvas": "^1.4.1",
     "leaflet": "^1.9.4",

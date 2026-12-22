@@ -57,4 +57,27 @@ test('the to-do list is never calmer than the verdict', () => {
   assert.equal(actionTier('LOW', { state: 'CAUTION', reason: 'outlook' }), 'MEDIUM');
   assert.equal(actionTier('LOW', { state: 'YES', reason: 'sensor' }), 'LOW');
   assert.equal(actionTier('CRITICAL', { state: 'NO', reason: 'nws' }), 'CRITICAL');
+  assert.equal(actionTier('HIGH', { state: 'NO', reason: 'sensor' }), 'HIGH');
+});
+
+const softened: DriveInputs = { ...calm, tier: 'HIGH', ours: 'calm', allSourcesKnown: true };
+
+test('a calm forecast softens HIGH to CAUTION, and nothing else', () => {
+  assert.deepEqual(driveVerdict(softened), { state: 'CAUTION', reason: 'forecast' });
+  assert.deepEqual(driveVerdict({ ...softened, tier: 'CRITICAL' }), { state: 'NO', reason: 'sensor' });
+  assert.deepEqual(driveVerdict({ ...softened, tier: 'MEDIUM' }), { state: 'CAUTION', reason: 'sensor' });
+});
+
+test('any other worry, or a source we could not check, keeps HIGH at NO', () => {
+  const worries: Array<Partial<DriveInputs>> = [
+    { ours: null },
+    { currentReading: false },
+    { allSourcesKnown: false },
+    { alerts: null },
+    { alerts: [alert('advisory')] },
+    { outlook: undefined },
+    { outlook: buildOutlook(1, 0.1, rain(0)) },
+    { outlook: buildOutlook(1, 0, rain(0.5)) },
+  ];
+  for (const worry of worries) assert.equal(driveVerdict({ ...softened, ...worry }).state, 'NO', JSON.stringify(worry));
 });

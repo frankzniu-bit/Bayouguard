@@ -14,7 +14,8 @@ import { tierForBuffer } from './contract';
 import { remember } from './freshness';
 
 export interface GaugeExtra {
-  trend: number; // ft/hr; >0 rising, <0 falling
+  trend: number; // ft/hr; >0 rising, <0 falling; 0 when the feed gives none
+  trendKnown: boolean;
   rainfall: number; // inches at the site over the feed window
   readAt: string; // ISO timestamp of the latest reading
   county: string; // owning flood-warning network (from RegionId)
@@ -123,6 +124,7 @@ async function loadFeed(timeoutMs: number, caching: RequestInit): Promise<HcfwsD
       const name = (f.geometry?.Text ?? '').replace(/^\s*\d+\s+/, '').trim();
       extras.set(id, {
         trend: toNum(stream.CurrentGageTrend),
+        trendKnown: Number.isFinite(parseFloat(String(stream.CurrentGageTrend))),
         rainfall: toNum(p?.Rainfall),
         readAt: centralToIso(stream.CurrentReadingDate),
         county: REGION_COUNTY[p?.RegionId ?? -1] ?? 'Regional',

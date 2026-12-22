@@ -32,6 +32,7 @@ import { buildOutlook } from './outlook';
 import { driveVerdict } from './drive';
 import { isStaleReading, readingAge, remember } from './freshness';
 import { getNwsAlerts } from './nws';
+import { getForecastFile, MAX_CALM_AGE_MS, opinionAt } from './secondOpinion';
 import { DEMO_GAUGES } from './fixtures';
 import { gaugeName } from './gaugeNames';
 import { haversine } from './geo';
@@ -167,8 +168,13 @@ function nearestBayous(
 }
 
 const FEED_WAIT_MS = 1_000;
+/** The most our forecast file may hold up an answer that is otherwise ready. */
+const FORECAST_WAIT_MS = 1_000;
 const RISK_REUSE_MS = 600_000;
 const ADDRESS_SLOT = '{address}';
+
+/** Whether two headrooms, each rounded, can come from the same reading. */
+const sameReading = (a: number, b: number) => Math.abs(a - b) < 0.06;
 
 /* The model's answer for the nearest gauge that is still reporting.
  *
@@ -203,7 +209,7 @@ async function gaugeRisk(
     key: `${path}#${g.current_level_ft}/${g.flood_level_ft}`,
     ttlMs: RISK_REUSE_MS,
     // The backend may already have a newer reading than we do: use it, don't keep it.
-    keep: (r) => Math.abs(r.buffer_ft - g.buffer_ft) < 0.06,
+    keep: (r) => sameReading(r.buffer_ft, g.buffer_ft),
   });
   // Far from every gauge it knows, the backend would be scoring something else.
   if (risk.ok && risk.data.nearest_gauge_distance_miles > 0.1) {
@@ -332,14 +338,18 @@ export async function getFloodView(
 
   const lang = opts.lang && /^(en|es|vi)$/.test(opts.lang) ? opts.lang : 'en';
   const gauges = loadGauges(timeoutMs, hcfws);
+  const forecastFile = getForecastFile();
 
-  const [scored, load, { weather, rain }, { extras }, firstAlerts] = await Promise.all([
+  const [scored, load, { weather, rain }, { extras, gauges: feedGauges }, firstAlerts, promptForecast] = await Promise.all([
     gaugeRisk(geo.lat, geo.lng, lang, timeoutMs, hcfws, gauges),
     gauges,
     getConditions(geo.lat, geo.lng),
     hcfws,
     getNwsAlerts(geo.lat, geo.lng),
+    within(forecastFile, FORECAST_WAIT_MS),
   ]);
+  // It may have come in while we waited for something slower.
+  const forecast = promptForecast ?? (await within(forecastFile, 0));
   // A waking backend takes many seconds, so look at the alerts again: free
   // while they're recent. If that fails, what we just saw still stands.
   const alerts = firstAlerts && ((await getNwsAlerts(geo.lat, geo.lng)) ?? firstAlerts);
@@ -398,12 +408,16 @@ export async function getFloodView(
     };
   }
 
+  const feedGauge = feedGauges.find((g) => g.id === nearest?.g.id);
+  const ours = nearest && opinionAt(forecast, nearest.g.latitude, nearest.g.longitude, now);
+
   // 6-hour outlook: nearest gauge's headroom + live trend + incoming rain.
   const outlook = nearest
     ? buildOutlook(
         riskSnapshot.bufferFt ?? nearest.g.buffer_ft,
         nearest.g.trend ?? extras.get(nearest.g.id)?.trend ?? 0,
         rain,
+        ours,
       )
     : undefined;
 
@@ -415,6 +429,18 @@ export async function getFloodView(
       outlook,
       alerts,
       currentReading: nearest != null && !staleReading && riskSnapshot.source !== 'demo',
+      ours,
+      allSourcesKnown:
+        model != null &&
+        // The trend is the feed's; the backend may have scored newer, higher water.
+        feedGauge != null &&
+        sameReading(model.buffer_ft, feedGauge.buffer_ft) &&
+        nearest != null &&
+        age != null &&
+        age <= MAX_CALM_AGE_MS &&
+        extras.get(nearest.g.id)?.trendKnown === true &&
+        rain != null &&
+        !rain.gaps,
     }),
     alerts,
     bayous: nearestBayous(sorted, extras),

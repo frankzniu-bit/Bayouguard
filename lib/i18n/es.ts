@@ -397,9 +397,11 @@ export const es: Record<MsgKey, string> = {
   'drive.CAUTION.msg': "Algunas calles bajas podrían inundarse. Evite los pasos a desnivel.",
   'drive.NO.msg': "Riesgo de agua alta en las calles. Dé la vuelta, no se ahogue.",
   'drive.NO.nws': "Hay un aviso oficial de inundación para esta dirección. No salga a la calle en carro.",
+  'drive.NO.forecast': "Según nuestro pronóstico, el agua cerca de usted podría causar una inundación en las próximas 6 horas, o quizás ya haya inundación. Puede fallar, pero por seguridad no salga a la calle en carro.",
   'drive.CAUTION.nws': "Hay una vigilancia o advertencia oficial de inundación para esta dirección. Evite las calles bajas y los pasos a desnivel.",
   'drive.CAUTION.outlook': "La lluvia o la subida del agua podría inundar calles en las próximas 6 horas. Evite las calles bajas y los pasos a desnivel.",
   'drive.CAUTION.unverified': "No pudimos obtener una lectura actual de un sensor cercano. Revise las alertas oficiales antes de manejar.",
+  'drive.CAUTION.forecast': "El agua está alta en el sensor más cercano, pero no esperamos una inundación allí en las próximas 6 horas. Es nuestro cálculo. Evite las calles bajas y los pasos a desnivel, y nunca maneje por calles con agua.",
   'drive.alertsUnchecked': "No pudimos revisar las alertas del Servicio Meteorológico Nacional en este momento. Consulte weather.gov antes de salir.",
 
   // Outlook
@@ -408,6 +410,7 @@ export const es: Record<MsgKey, string> = {
   'outlook.level.WATCH': "Vigilancia",
   'outlook.level.WARNING': "Advertencia",
   'outlook.worsening': "Las condiciones empeoran",
+  'outlook.forecast': "Nuestro pronóstico: el agua podría llegar al nivel de inundación",
   'outlook.rising': "El agua está subiendo: esté atento",
   'outlook.rain': "Viene lluvia: esté atento",
   'outlook.receding': "El agua está bajando",
@@ -420,6 +423,7 @@ export const es: Record<MsgKey, string> = {
   'outlook.rain.none': "No se pronostica lluvia importante.",
   'outlook.official': "Siga las indicaciones oficiales.",
   'outlook.note': "Calculado con la tendencia del sensor y el pronóstico de lluvia, no con el modelo de IA.",
+  'outlook.forecastNote': "Es nuestro propio cálculo, no una alerta oficial. Puede fallar.",
 
   // Trend
   'trend.steady': "estable",

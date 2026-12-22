@@ -398,9 +398,11 @@ export const vi: Record<MsgKey, string> = {
   'drive.CAUTION.msg': "Một số đoạn đường thấp có thể bị ngập. Tránh các đường chui.",
   'drive.NO.msg': "Đường có nguy cơ ngập sâu. Hãy quay đầu, đừng liều lội nước.",
   'drive.NO.nws': "Địa chỉ này đang có cảnh báo lũ chính thức. Đừng lái xe ra đường.",
+  'drive.NO.forecast': "Theo dự báo của chúng tôi, nước gần bạn có thể gây ngập trong 6 giờ tới, hoặc có thể đang ngập rồi. Ước tính có thể sai, nhưng để an toàn, đừng lái xe ra đường.",
   'drive.CAUTION.nws': "Địa chỉ này đang có thông báo theo dõi hoặc khuyến cáo lũ chính thức. Tránh đường thấp và đường chui.",
   'drive.CAUTION.outlook': "Mưa hoặc nước dâng có thể làm ngập đường trong 6 giờ tới. Tránh đường thấp và đường chui.",
   'drive.CAUTION.unverified': "Chúng tôi không lấy được số đo hiện tại từ cảm biến gần bạn. Hãy xem cảnh báo chính thức trước khi lái xe.",
+  'drive.CAUTION.forecast': "Nước ở cảm biến gần nhất đang cao, nhưng chúng tôi không nghĩ chỗ đó sẽ ngập trong 6 giờ tới. Đây là ước tính của chúng tôi. Tránh đường thấp và đường chui, và đừng bao giờ lái xe qua đường có nước.",
   'drive.alertsUnchecked': "Hiện chúng tôi không kiểm tra được cảnh báo của Sở Khí tượng Quốc gia. Hãy xem weather.gov trước khi đi.",
 
   // Outlook
@@ -409,6 +411,7 @@ export const vi: Record<MsgKey, string> = {
   'outlook.level.WATCH': "Theo dõi",
   'outlook.level.WARNING': "Cảnh báo",
   'outlook.worsening': "Tình hình đang xấu đi",
+  'outlook.forecast': "Dự báo của chúng tôi: nước có thể lên tới mức lũ",
   'outlook.rising': "Nước đang lên — hãy chú ý",
   'outlook.rain': "Sắp có mưa — hãy chú ý",
   'outlook.receding': "Nước đang rút",
@@ -421,6 +424,7 @@ export const vi: Record<MsgKey, string> = {
   'outlook.rain.none': "Dự báo không có mưa đáng kể.",
   'outlook.official': "Hãy làm theo hướng dẫn chính thức.",
   'outlook.note': "Ước tính từ xu hướng của cảm biến và dự báo mưa, không phải từ mô hình AI.",
+  'outlook.forecastNote': "Đây là ước tính của riêng chúng tôi, không phải cảnh báo chính thức. Ước tính có thể sai.",
 
   // Trend
   'trend.steady': "ổn định",

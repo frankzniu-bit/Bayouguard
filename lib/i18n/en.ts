@@ -395,9 +395,11 @@ export const en = {
   'drive.CAUTION.msg': "Some low-lying roads may flood. Avoid underpasses.",
   'drive.NO.msg': "High-water risk on local roads. Turn around, don’t drown.",
   'drive.NO.nws': "An official flood warning covers this address. Stay off the roads.",
+  'drive.NO.forecast': "Our forecast says the water near you could flood in the next 6 hours, or may be flooding now. It can be wrong, but stay off the roads to be safe.",
   'drive.CAUTION.nws': "An official flood watch or advisory covers this address. Avoid low roads and underpasses.",
   'drive.CAUTION.outlook': "Rain or rising water could flood roads in the next 6 hours. Avoid low roads and underpasses.",
   'drive.CAUTION.unverified': "We couldn’t get a current sensor reading near you. Check official alerts before you drive.",
+  'drive.CAUTION.forecast': "Water is high at the nearest sensor, but we don’t expect it to flood in the next 6 hours. This is our estimate. Avoid low roads and underpasses, and never drive through water.",
   'drive.alertsUnchecked': "We couldn’t check National Weather Service alerts just now. Look at weather.gov before you go.",
 
   // Outlook
@@ -406,6 +408,7 @@ export const en = {
   'outlook.level.WATCH': "Watch",
   'outlook.level.WARNING': "Warning",
   'outlook.worsening': "Conditions worsening",
+  'outlook.forecast': "Our forecast: water may reach flood level",
   'outlook.rising': "Water rising — stay aware",
   'outlook.rain': "Rain incoming — stay aware",
   'outlook.receding': "Water receding",
@@ -418,6 +421,7 @@ export const en = {
   'outlook.rain.none': "No significant rain in the forecast.",
   'outlook.official': "Follow official guidance.",
   'outlook.note': "Projected from the sensor trend and the rain forecast, not the ML model.",
+  'outlook.forecastNote': "This is our own estimate, not an official alert. It can be wrong.",
 
   // Trend
   'trend.steady': "steady",

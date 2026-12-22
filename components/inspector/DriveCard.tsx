@@ -10,7 +10,7 @@ import { useI18n, type MsgKey } from '@/lib/i18n';
 const TONE: Record<DriveVerdict['state'], Tier> = { YES: 'LOW', CAUTION: 'MEDIUM', NO: 'HIGH' };
 
 function messageKey({ state, reason }: DriveVerdict): MsgKey {
-  if (state === 'NO' && reason === 'nws') return 'drive.NO.nws';
+  if (state === 'NO' && (reason === 'nws' || reason === 'forecast')) return `drive.NO.${reason}`;
   if (state === 'CAUTION' && reason !== 'sensor') return `drive.CAUTION.${reason}`;
   return `drive.${state}.msg`;
 }

@@ -55,11 +55,13 @@ Sample data is never shown to users. Features with nothing real behind them are 
 
 **Official NWS alerts** (`lib/nws.ts`, `/api/nws-alerts`): active flood, flash flood, storm surge and tropical warnings, watches and advisories from api.weather.gov for the searched point, shown above the drive verdict on `/check` and in the map's address panel. Free and keyless; silent when there are none. When NWS is unreachable, the drive card says alerts couldn't be checked. The alerts now travel with `/api/flood`; the app no longer calls `/api/nws-alerts` itself, but it is handy for checking the feed by hand.
 
-**Drive verdict** (`lib/drive.ts`): the strictest answer among the risk tier, NWS alerts (warning: do not drive; watch or advisory: caution), the 6-hour outlook (worsening, or 1.5 in of rain or more: caution), and whether there is a current reading (none, or demo data: caution).
+**Drive verdict** (`lib/drive.ts`): the strictest answer among the risk tier, NWS alerts (warning: do not drive; watch or advisory: caution), our own forecast (flooding expected: do not drive), the 6-hour outlook (worsening, or 1.5 in of rain or more: caution), and whether there is a current reading (none, or demo data: caution).
+
+**Our forecast as a second opinion** (`lib/secondOpinion.ts`): off unless the server-side setting `SECOND_OPINION_URL` holds the address of the hourly forecast file and that file says `"status": "live"` (the hourly job writes `shadow: not for users` for now). It covers 17 sensors, matched to the scored gauge by place (within 0.3 km). When it expects flooding, the verdict is "do not drive". When it is calm, it can turn a HIGH sensor's "do not drive" into caution, but only if our flood chance is under 5%, the backend scored a reading under 3 hours old, and NWS, the rain forecast and the water trend are all known and quiet. It never leads to "safe to drive". If the file is missing, late or expired, nothing changes.
 
 **Reading age** (`lib/freshness.ts`): a gauge silent for over 6 hours is skipped for the address's score, outlook and nearest-sensor list. The model is asked about the nearest gauge that is still reporting, at that gauge's own location, and the answer is shared by everyone near it until the reading changes (10 minutes at most). This also avoids a backend bug: `/risk` returns 500 when the closest site has no water level (about 8% of a grid over Houston on 2026-12-21). The backend should skip silent gauges and sites with no level. Risk answers no longer use Next's `revalidate`, which served hours-old readings to the first visitor after a quiet spell.
 
-**Tests:** `npm test` (Node's built-in runner, no extra packages) covers the verdict, outlook, reading age, and `getFloodView` with every outside service faked.
+**Tests:** `npm test` (Node's built-in runner, no extra packages) covers the verdict, outlook, reading age, the second opinion, and `getFloodView` with every outside service faked.
 
 When `/gauges` itself is down, the map uses the Harris County feed's own readings ("Partial data"), then demo fixtures at real HCFWS sites ("Demo data").
 

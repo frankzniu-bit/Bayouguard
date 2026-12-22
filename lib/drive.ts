@@ -1,11 +1,13 @@
 /* "Is it safe to drive?" — the worst answer any of our sources supports.
  * The risk score alone only reads the nearest bayou sensor, so official
- * alerts, the 6-hour outlook and missing data can each make it stricter;
- * nothing can make it calmer. Pure function. */
+ * alerts, our own forecast, the 6-hour outlook and missing data can each make
+ * it stricter. One thing can make it calmer: our forecast can turn a HIGH
+ * sensor's NO into CAUTION, never YES, when every other source is known to be
+ * quiet. Pure function. */
 
 import type { NwsAlert } from './nws';
 import { RAIN_WARNING_IN } from './outlook';
-import type { DriveVerdict, Outlook, Tier } from './types';
+import type { DriveVerdict, Outlook, SecondOpinion, Tier } from './types';
 
 export interface DriveInputs {
   tier: Tier;
@@ -14,10 +16,27 @@ export interface DriveInputs {
   alerts: NwsAlert[] | null;
   /** False when the score rests on a stuck sensor or on demo data. */
   currentReading: boolean;
+  /** Our own forecast for the scored gauge; null when there is none to use. */
+  ours?: SecondOpinion | null;
+  /** The backend itself scored a recent, dated reading, and its trend and the
+   * rain ahead are known. Without them the outlook assumes no rise and no rain. */
+  allSourcesKnown?: boolean;
 }
 
-export function driveVerdict({ tier, outlook, alerts, currentReading }: DriveInputs): DriveVerdict {
+export function driveVerdict({ tier, outlook, alerts, currentReading, ours, allSourcesKnown }: DriveInputs): DriveVerdict {
   if (alerts?.some((a) => a.level === 'warning')) return { state: 'NO', reason: 'nws' };
+  if (ours && ours !== 'calm') return { state: 'NO', reason: 'forecast' };
+  if (
+    tier === 'HIGH' &&
+    ours === 'calm' &&
+    currentReading &&
+    allSourcesKnown &&
+    alerts?.length === 0 &&
+    // Not just "no WARNING": a WATCH means rain that matters is on its way.
+    outlook?.level === 'CLEAR'
+  ) {
+    return { state: 'CAUTION', reason: 'forecast' };
+  }
   if (tier === 'HIGH' || tier === 'CRITICAL') return { state: 'NO', reason: 'sensor' };
   if (alerts && alerts.length > 0) return { state: 'CAUTION', reason: 'nws' };
   if (!currentReading) return { state: 'CAUTION', reason: 'unverified' };
@@ -29,9 +48,9 @@ export function driveVerdict({ tier, outlook, alerts, currentReading }: DriveInp
   return { state: 'YES', reason: 'sensor' };
 }
 
-/** Tier for the "what to do now" list, so it never reads calmer than the verdict. */
+/** Tier for the "what to do now" list, so it matches the verdict and never reads calmer. */
 export function actionTier(tier: Tier, drive: DriveVerdict): Tier {
-  if (tier === 'CRITICAL' || tier === 'HIGH') return tier;
+  if (tier === 'CRITICAL') return tier;
   if (drive.state === 'NO') return 'HIGH';
   return drive.state === 'CAUTION' ? 'MEDIUM' : tier;
 }

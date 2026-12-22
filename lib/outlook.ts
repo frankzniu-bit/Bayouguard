@@ -9,7 +9,7 @@
  * Pure function, deterministic, unit-testable. Thresholds are conservative:
  * this must never read calmer than the official picture. */
 
-import type { Outlook, RainForecast } from './types';
+import type { Outlook, RainForecast, SecondOpinion } from './types';
 import { classifyTrend } from './trend';
 
 // Rain that meaningfully moves Houston bayous (inches over 6h).
@@ -20,6 +20,7 @@ export function buildOutlook(
   bufferFt: number,
   trendFtHr: number,
   rain: RainForecast | null,
+  ours: SecondOpinion | null = null,
 ): Outlook {
   const trend = classifyTrend(trendFtHr);
   const rain6 = rain?.totalNext6h ?? 0;
@@ -37,6 +38,9 @@ export function buildOutlook(
   ) {
     return { level: 'WARNING', kind: 'worsening', ...base };
   }
+
+  // WARNING — our own forecast expects flooding the inputs above don't show.
+  if (ours && ours !== 'calm') return { level: 'WARNING', kind: 'forecast', ...base };
 
   // WATCH — rising anywhere, or enough incoming rain to matter.
   if (trend === 'rising' || rain6 >= RAIN_WATCH_IN) {

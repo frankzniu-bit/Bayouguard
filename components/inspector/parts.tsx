@@ -92,12 +92,15 @@ export function OutlookCard({ outlook }: { outlook: Outlook }) {
         <p className="font-semibold leading-snug" style={{ color }}>
           {t(`outlook.${outlook.kind}`)}
         </p>
-        <span className="shrink-0 rounded-full border px-2 py-0.5 text-[0.75rem] font-semibold" style={{ borderColor: color, color }}>
-          {t(`outlook.level.${outlook.level}`)}
-        </span>
+        {/* "Warning" is an official NWS word; our own forecast is only an estimate. */}
+        {outlook.kind !== 'forecast' && (
+          <span className="shrink-0 rounded-full border px-2 py-0.5 text-[0.75rem] font-semibold" style={{ borderColor: color, color }}>
+            {t(`outlook.level.${outlook.level}`)}
+          </span>
+        )}
       </div>
       <p className="mt-1 text-[0.8125rem] leading-relaxed text-ob-text">{outlookDetail(outlook, t, num)}</p>
-      <p className="mt-1.5 text-[0.75rem] text-ob-text">{t('outlook.note')}</p>
+      <p className="mt-1.5 text-[0.75rem] text-ob-text">{t(outlook.kind === 'forecast' ? 'outlook.forecastNote' : 'outlook.note')}</p>
     </div>
   );
 }

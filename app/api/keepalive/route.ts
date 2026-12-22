@@ -4,7 +4,7 @@
  * to keep it awake through recording and judging (see README). */
 
 import { NextResponse } from 'next/server';
-import { BASE, HAS_BACKEND } from '@/lib/api';
+import { HAS_BACKEND, liveGauges } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -14,21 +14,12 @@ export async function GET() {
     return NextResponse.json({ ok: false, ms: 0, error: 'backend not configured' }, { status: 503 });
   }
   const started = Date.now();
-  try {
-    const res = await fetch(`${BASE}/gauges`, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(58_000),
-    });
-    // Drain so the connection closes cleanly; the body itself isn't needed.
-    await res.arrayBuffer();
-    return NextResponse.json(
-      { ok: res.ok, ms: Date.now() - started, status: res.status },
-      { status: res.ok ? 200 : 502, headers: { 'Cache-Control': 'no-store' } },
-    );
-  } catch {
-    return NextResponse.json(
-      { ok: false, ms: Date.now() - started },
-      { status: 504, headers: { 'Cache-Control': 'no-store' } },
-    );
-  }
+  // An answer from the last 60 s proves the backend is awake, and a new one is
+  // kept for the visitor's first search.
+  const r = await liveGauges(58_000);
+  const status = r.ok ? 200 : r.status;
+  return NextResponse.json(
+    { ok: r.ok, ms: Date.now() - started, status },
+    { status: r.ok ? 200 : status ? 502 : 504, headers: { 'Cache-Control': 'no-store' } },
+  );
 }

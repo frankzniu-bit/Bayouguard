@@ -1,6 +1,6 @@
 /* Server route for per-gauge water-level history. The HCFWS detail page needs
  * a Referer header and has no CORS, so the browser fetches this same-origin
- * endpoint instead. Cached ~5 min via the fetch revalidate in lib/history. */
+ * endpoint instead. Cached for 5 min in lib/history. */
 
 import { NextResponse } from 'next/server';
 import { getGaugeHistory } from '@/lib/history';

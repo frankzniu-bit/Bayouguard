@@ -20,8 +20,9 @@ import {
   type RoadCollection,
   type Shelter,
 } from './contract';
-import { BASE, HAS_BACKEND, WARM_TIMEOUT_MS, backendGet } from './api';
+import { BASE, HAS_BACKEND, WARM_TIMEOUT_MS, backendGet, liveGauges } from './api';
 import { getFemaShelters } from './femaShelters';
+import { remember } from './freshness';
 import { getHcfws } from './hcfws';
 import { classifyTrend } from './trend';
 import { demoForecast, demoReports, demoReservoirs, demoRoads } from './fixtures';
@@ -39,34 +40,50 @@ export interface Sourced<T> {
 
 // Planned endpoints 404 fast when the backend is up; don't wait long on them.
 const PLANNED_TIMEOUT_MS = 8_000;
+/** How long a missing endpoint is left alone, so a new one is noticed within this. */
+const MISSING_MS = 5 * 60_000;
+const missing = new Map<string, number>();
+
+/* backendGet, but an endpoint that isn't built yet is only asked now and then. */
+const plannedGet: typeof backendGet = async (path, timeoutMs, validate, init) => {
+  const route = path.split('?')[0];
+  if ((missing.get(route) ?? 0) > Date.now()) return { ok: false, timedOut: false, status: 404 };
+  const r = await backendGet(path, timeoutMs, validate, init);
+  if (!r.ok && r.status === 404) missing.set(route, Date.now() + MISSING_MS);
+  return r;
+};
 
 export async function getForecast(
   lat: number,
   lng: number,
   current: { score: number; level: 'CLEAR' | 'WATCH' | 'WARNING' },
 ): Promise<Sourced<Forecast>> {
-  const r = await backendGet(`/forecast?lat=${lat}&lng=${lng}&hours=6`, PLANNED_TIMEOUT_MS, isForecast);
+  const r = await plannedGet(`/forecast?lat=${lat}&lng=${lng}&hours=6`, PLANNED_TIMEOUT_MS, isForecast);
   if (r.ok) return { data: r.data, source: 'live' };
   return { data: demoForecast(current.score, current.level), source: 'demo' };
 }
 
 /* FEMA's open-shelter list first, then the backend. Null when neither answers. */
-export async function getShelters(): Promise<Sourced<Shelter[]> | null> {
+export function getShelters(): Promise<Sourced<Shelter[]> | null> {
+  return remember('shelters', 60_000, loadShelters, (s) => s !== null);
+}
+
+async function loadShelters(): Promise<Sourced<Shelter[]> | null> {
   const fema = await getFemaShelters();
   if (fema) return { data: fema, source: 'partial', via: 'fema', checkedAt: new Date().toISOString() };
-  const r = await backendGet('/shelters', 2_000, isShelterList, { next: { revalidate: 120 } });
+  const r = await plannedGet('/shelters', 2_000, isShelterList, { next: { revalidate: 120 } });
   if (r.ok) return { data: r.data, source: 'live' };
   return null;
 }
 
 export async function getRoads(): Promise<Sourced<RoadCollection>> {
-  const r = await backendGet('/roads', PLANNED_TIMEOUT_MS, isRoadCollection, { next: { revalidate: 120 } });
+  const r = await plannedGet('/roads', PLANNED_TIMEOUT_MS, isRoadCollection, { next: { revalidate: 120 } });
   if (r.ok) return { data: r.data, source: 'live' };
   return { data: demoRoads(), source: 'demo' };
 }
 
 export async function getReports(): Promise<Sourced<CommunityReport[]>> {
-  const r = await backendGet('/reports', PLANNED_TIMEOUT_MS, isReportList);
+  const r = await plannedGet('/reports', PLANNED_TIMEOUT_MS, isReportList);
   if (r.ok) return { data: r.data, source: 'live' };
   return { data: demoReports(), source: 'demo' };
 }
@@ -99,7 +116,7 @@ const DAM_SITES = [
 ];
 
 export async function getReservoirs(): Promise<Sourced<Reservoir[]>> {
-  const r = await backendGet('/reservoirs', PLANNED_TIMEOUT_MS, isReservoirList, { next: { revalidate: 300 } });
+  const r = await plannedGet('/reservoirs', PLANNED_TIMEOUT_MS, isReservoirList, { next: { revalidate: 300 } });
   if (r.ok) return { data: r.data, source: 'live' };
 
   const { gauges, extras } = await getHcfws();
@@ -139,7 +156,7 @@ const EVENT_MIN_CLAIMS = 5;
 
 export async function getFloodHistory(zip: string): Promise<Sourced<FloodHistory> | null> {
   if (!/^\d{5}$/.test(zip)) return null;
-  const r = await backendGet(`/flood-history?zip=${zip}`, PLANNED_TIMEOUT_MS, isFloodHistory, {
+  const r = await plannedGet(`/flood-history?zip=${zip}`, PLANNED_TIMEOUT_MS, isFloodHistory, {
     next: { revalidate: 86_400 },
   });
   if (r.ok) return { data: r.data, source: 'live' };
@@ -162,10 +179,11 @@ export async function getFloodHistory(zip: string): Promise<Sourced<FloodHistory
   }
 }
 
-/* No /health yet: try it, and when it 404s count a good /gauges as healthy. */
+/* No /health yet: try it, and when it 404s count a good /gauges from the last
+ * 60 s as healthy. */
 export async function getHealth(): Promise<{ healthy: boolean; health: Health | null; via: 'health' | 'gauges' | 'none' }> {
-  const h = await backendGet('/health', WARM_TIMEOUT_MS, isHealth);
+  const h = await plannedGet('/health', WARM_TIMEOUT_MS, isHealth);
   if (h.ok) return { healthy: h.data.status === 'ok' || h.data.status === 'healthy', health: h.data, via: 'health' };
-  const g = await backendGet('/gauges', WARM_TIMEOUT_MS, (v): v is unknown => Array.isArray((v as { gauges?: unknown })?.gauges));
+  const g = await liveGauges(WARM_TIMEOUT_MS);
   return { healthy: g.ok, health: null, via: g.ok ? 'gauges' : 'none' };
 }

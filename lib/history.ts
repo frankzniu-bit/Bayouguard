@@ -6,6 +6,8 @@
  * server-side (Referer required, no CORS) and extracts a clean, downsampled
  * series the inspector can draw as a sparkline. */
 
+import { remember } from './freshness';
+
 export interface HistoryPoint {
   t: string; // ISO timestamp
   level: number; // ft
@@ -78,11 +80,16 @@ function downsample(points: HistoryPoint[]): HistoryPoint[] {
 
 /* Fetch + parse one gauge's history. Returns null on any failure — the
  * sparkline is additive UI, never load-bearing. */
-export async function getGaugeHistory(siteId: number): Promise<GaugeHistory | null> {
+export function getGaugeHistory(siteId: number): Promise<GaugeHistory | null> {
+  return remember(`history:${siteId}`, 300_000, () => loadHistory(siteId), (h) => h !== null);
+}
+
+async function loadHistory(siteId: number): Promise<GaugeHistory | null> {
   try {
     const res = await fetch(`${DETAIL_URL}${siteId}`, {
       headers: { Referer: 'https://www.harriscountyfws.org/' },
-      next: { revalidate: 300 },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) return null;
     const html = await res.text();

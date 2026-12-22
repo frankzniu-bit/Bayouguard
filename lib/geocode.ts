@@ -3,6 +3,8 @@
  * addresses), then Photon for places Census can't match (neighborhoods,
  * landmarks). Set NEXT_PUBLIC_MAPBOX_TOKEN to auto-switch to Mapbox. */
 
+import { haversine } from './geo';
+
 export interface GeoPoint {
   lat: number;
   lng: number;
@@ -82,7 +84,12 @@ async function suggestPhoton(q: string): Promise<Suggestion[]> {
           lat: coords[1],
         };
       })
-      .filter((s: Suggestion | null): s is Suggestion => s !== null);
+      .filter((s: Suggestion | null): s is Suggestion => s !== null)
+      // One building often has several map entries, which all read the same.
+      .filter(
+        (s: Suggestion, i: number, all: Suggestion[]) =>
+          !all.slice(0, i).some((p) => p.label === s.label && haversine(p.lat, p.lng, s.lat, s.lng) < 0.25),
+      );
   } catch {
     return [];
   }

@@ -72,6 +72,37 @@ export async function backendGet<T>(
   }
 }
 
+/* backendGet, shared: identical calls made together become one, and a good
+ * answer is reused for 60 s. The path is the key, address included, so an
+ * answer only ever goes to someone who asked that exact question. */
+async function sharedGet<T>(
+  path: string,
+  timeoutMs: number,
+  validate: (v: unknown) => v is T,
+): Promise<Fetched<T>> {
+  const deadline = performance.now() + timeoutMs;
+  for (;;) {
+    const left = Math.ceil(deadline - performance.now());
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<Fetched<T>>((resolve) => {
+      timer = setTimeout(() => resolve({ ok: false, timedOut: true }), left);
+    });
+    const r = await Promise.race([
+      remember(path, 60_000, () => backendGet(path, left, validate), (x) => x.ok),
+      late,
+    ]);
+    clearTimeout(timer);
+    // The shared call may have been started by someone with less time to spare.
+    if (r.ok || !r.timedOut || deadline - performance.now() < 100) return r;
+  }
+}
+
+const isGaugeList = (v: unknown): v is { gauges: BackendGauge[] } =>
+  Array.isArray((v as { gauges?: unknown })?.gauges);
+
+/** The backend's gauge list, at most 60 s old. */
+export const liveGauges = (timeoutMs: number) => sharedGet('/gauges', timeoutMs, isGaugeList);
+
 // Backend tier set -> frontend Tier. SAFE (and anything unknown) folds into LOW.
 export function normalizeTier(t: string): Tier {
   switch (t) {
@@ -140,17 +171,9 @@ export async function loadGauges(
   hcfws?: Promise<Awaited<ReturnType<typeof getHcfws>>>,
   cached = false,
 ): Promise<GaugeLoad> {
-  const get = (init?: { next: { revalidate: number } }) =>
-    backendGet(
-      '/gauges',
-      timeoutMs,
-      (v): v is { gauges: BackendGauge[] } =>
-        Array.isArray((v as { gauges?: unknown })?.gauges),
-      init,
-    );
   const live = await (cached
-    ? get({ next: { revalidate: 60 } })
-    : remember('gauges', 60_000, () => get(), (r) => r.ok));
+    ? backendGet('/gauges', timeoutMs, isGaugeList, { next: { revalidate: 60 } })
+    : liveGauges(timeoutMs));
   if (live.ok) {
     const gauges = live.data.gauges.filter(isBackendGauge);
     if (gauges.length > 0) return { gauges, source: 'backend', timedOut: false };
@@ -259,7 +282,7 @@ export async function getFloodView(
     `&lat=${geo.lat}&lng=${geo.lng}&lang=${lang}`;
 
   const [risk, load, { weather, rain }, { extras }, alerts] = await Promise.all([
-    backendGet<BackendRisk>(riskPath, timeoutMs, isBackendRisk),
+    sharedGet<BackendRisk>(riskPath, timeoutMs, isBackendRisk),
     loadGauges(timeoutMs, hcfws),
     getConditions(geo.lat, geo.lng),
     hcfws,

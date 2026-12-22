@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import { getFloodView } from '../lib/api';
+import { getReservoirs } from '../lib/endpoints';
+import { suggestAddresses } from '../lib/geocode';
 
 const HERE = { lat: 29.76, lng: -95.37 };
 const NEAR = 1;
@@ -17,6 +19,8 @@ interface World {
   down: string[];
 }
 let world: World;
+/** Every URL asked for in this test. */
+let asked: string[];
 let clock = Date.parse('2026-12-22T12:00:00Z');
 
 const site = (id: number, dLat: number, level: number, ageH: number) => ({
@@ -47,7 +51,8 @@ const gauge = (id: number, dLat: number, level: number) => ({
 
 function answer(url: string): unknown {
   if (url.includes('/risk')) {
-    return { risk_tier: 'SAFE', risk_score: 10, buffer_ft: 20, nearest_gauge_distance_miles: 0.7, message: '', model_used: 'ML' };
+    const message = `Flood risk at ${new URL(url).searchParams.get('address')}`;
+    return { risk_tier: 'SAFE', risk_score: 10, buffer_ft: 20, nearest_gauge_distance_miles: 0.7, message, model_used: 'ML' };
   }
   if (url.includes('/gauges')) return { gauges: [gauge(NEAR, 0.01, 5), gauge(FAR, 0.03, world.farLevel)] };
   if (url.includes('harriscountyfws')) {
@@ -67,11 +72,13 @@ function answer(url: string): unknown {
 
 beforeEach(() => {
   world = { nearAge: 0.5, farAge: 0.5, farLevel: 5, events: [], down: [] };
+  asked = [];
   // Past every cache lifetime, so tests don't see each other's answers.
   clock += 3_600_000;
   mock.timers.enable({ apis: ['Date'], now: clock });
   mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
     const url = String(input);
+    asked.push(url);
     if (world.down.some((d) => url.includes(d))) return new Response('down', { status: 503 });
     return Response.json(answer(url));
   });
@@ -81,8 +88,10 @@ afterEach(() => {
   mock.restoreAll();
 });
 
-async function check() {
-  const view = await getFloodView('Test address', HERE);
+const count = (part: string) => asked.filter((u) => u.includes(part)).length;
+
+async function check(address = 'Test address') {
+  const view = await getFloodView(address, HERE);
   assert.ok(view.snapshot);
   return { view, snap: view.snapshot };
 }
@@ -132,4 +141,92 @@ test('demo data is never safe to drive', async () => {
   const { snap } = await check();
   assert.equal(snap.risk.source, 'demo');
   assert.notEqual(snap.drive.state, 'YES');
+});
+
+test('a crowd at one address costs one call to each service', async () => {
+  await Promise.all(Array.from({ length: 50 }, () => check()));
+  await check();
+  assert.equal(asked.length, 5);
+});
+
+test('one address is never told about another', async () => {
+  const [a, b] = await Promise.all([check('1 First St'), check('2 Second St')]);
+  assert.equal(a.snap.risk.backendMessage, 'Flood risk at 1 First St');
+  assert.equal(b.snap.risk.backendMessage, 'Flood risk at 2 Second St');
+  assert.equal(count('/risk'), 2);
+});
+
+test('the model is asked again after 60 s', async () => {
+  await check();
+  mock.timers.tick(59_999);
+  await check();
+  assert.equal(count('/risk'), 1);
+  mock.timers.tick(1);
+  await check();
+  assert.equal(count('/risk'), 2);
+});
+
+test('a new warning shows within 30 s, and recovery from an NWS outage is immediate', async () => {
+  world.down = ['weather.gov'];
+  assert.equal((await check()).snap.alerts, null);
+  world.down = [];
+  assert.deepEqual((await check()).snap.alerts, []);
+  world.events = ['Flash Flood Warning'];
+  mock.timers.tick(20_000);
+  assert.deepEqual((await check()).snap.drive, { state: 'NO', reason: 'nws' });
+});
+
+test('a failed score is retried on the next lookup', async () => {
+  world.down = ['/risk'];
+  assert.equal((await check()).snap.risk.source, 'gauge-estimate');
+  world.down = [];
+  assert.equal((await check()).snap.risk.source, 'model');
+});
+
+test('someone with little time to wait does not cut others short', async () => {
+  mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    if (url.includes('/risk')) {
+      await new Promise((ok, no) => {
+        setTimeout(ok, 250);
+        init?.signal?.addEventListener('abort', () => no(init.signal!.reason));
+      });
+    }
+    return Response.json(answer(url));
+  });
+  const [hurried, patient] = await Promise.all([
+    getFloodView('Test address', HERE, { timeoutMs: 120 }),
+    getFloodView('Test address', HERE, { timeoutMs: 5_000 }),
+  ]);
+  assert.equal(hurried.backendTimedOut, true);
+  assert.equal(hurried.snapshot?.risk.source, 'gauge-estimate');
+  assert.equal(patient.backendTimedOut, false);
+  assert.equal(patient.snapshot?.risk.source, 'model');
+});
+
+test('an endpoint the backend lacks is asked again only after five minutes', async () => {
+  const known = globalThis.fetch;
+  mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
+    if (!String(input).includes('/reservoirs')) return known(input);
+    asked.push(String(input));
+    return new Response('{"detail":"Not Found"}', { status: 404 });
+  });
+  await getReservoirs();
+  await getReservoirs();
+  assert.equal(count('/reservoirs'), 1);
+  mock.timers.tick(5 * 60_000);
+  await getReservoirs();
+  assert.equal(count('/reservoirs'), 2);
+});
+
+test('suggestions that read the same and sit together are listed once', async () => {
+  const place = (name: string, lat: number) => ({
+    geometry: { coordinates: [HERE.lng, lat] },
+    properties: { name, housenumber: '901', street: 'Bagby Street', city: 'Houston' },
+  });
+  mock.method(globalThis, 'fetch', async () =>
+    Response.json({ features: [place('City Hall', 29.76), place('Statue', 29.7601), place('Elsewhere', 29.9)] }),
+  );
+  const found = await suggestAddresses('901 Bagby');
+  assert.deepEqual(found.map((s) => s.lat), [29.76, 29.9]);
 });

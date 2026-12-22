@@ -351,7 +351,7 @@ export const vi: Record<MsgKey, string> = {
   'check.map': "Xem trên bản đồ",
   'check.shelter': "Tìm nơi trú ẩn",
   'check.details': "Thêm chi tiết",
-  'check.detailsHint': "Cảm biến, dự báo theo giờ, lượng mưa và lịch sử ngập",
+  'check.detailsHint': "Cảm biến, lượng mưa, hồ chứa và lịch sử ngập",
   'check.notFoundTitle': "Không tìm thấy địa chỉ đó",
   'check.outOfAreaTitle': "Ngoài khu vực phục vụ",
   'check.tryAgain': "Thử địa chỉ khác",

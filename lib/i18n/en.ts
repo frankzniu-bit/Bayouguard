@@ -348,7 +348,7 @@ export const en = {
   'check.map': "See it on the map",
   'check.shelter': "Find a shelter",
   'check.details': "More details",
-  'check.detailsHint': "Sensors, hourly forecast, rain and flood history",
+  'check.detailsHint': "Sensors, rain, reservoirs and flood history",
   'check.notFoundTitle': "We couldn’t find that address",
   'check.outOfAreaTitle': "Outside our area",
   'check.tryAgain': "Try another address",

@@ -350,7 +350,7 @@ export const es: Record<MsgKey, string> = {
   'check.map': "Verlo en el mapa",
   'check.shelter': "Buscar un refugio",
   'check.details': "Más detalles",
-  'check.detailsHint': "Sensores, pronóstico por hora, lluvia e historial de inundaciones",
+  'check.detailsHint': "Sensores, lluvia, represas e historial de inundaciones",
   'check.notFoundTitle': "No encontramos esa dirección",
   'check.outOfAreaTitle': "Fuera de nuestra área",
   'check.tryAgain': "Probar otra dirección",

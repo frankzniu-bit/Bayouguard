@@ -1,0 +1,12 @@
+# Render's free plan. Sleeps after 15 minutes without a visit; see forecast-service/README.md.
+services:
+  - type: web
+    name: bayouguard-forecast
+    runtime: python
+    plan: free
+    branch: second-opinion
+    rootDir: forecast-service
+    buildCommand: pip install -r requirements.txt && python test_service.py
+    startCommand: python service.py
+    healthCheckPath: /health
+    autoDeploy: false

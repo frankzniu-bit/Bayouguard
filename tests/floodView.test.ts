@@ -5,6 +5,7 @@ import { afterEach, beforeEach, mock, test } from 'node:test';
 import { getFloodView } from '../lib/api';
 import { tierForBuffer } from '../lib/contract';
 import { actionTier } from '../lib/drive';
+import { FEATURES } from '../lib/features';
 import { getReservoirs } from '../lib/endpoints';
 import { suggestAddresses } from '../lib/geocode';
 import { haversine } from '../lib/geo';
@@ -15,6 +16,7 @@ import { vi } from '../lib/i18n/vi';
 const HERE = { lat: 29.76, lng: -95.37 };
 const NEAR = 1;
 const FAR = 2;
+const SHIPPED: boolean = FEATURES.forecastSoftensHigh;
 const FORECAST_URL = 'http://forecast.test/latest.json';
 /** A rain gauge with no water level, closest to HERE. */
 const DRY = { lat: HERE.lat - 0.001, lng: HERE.lng };
@@ -106,9 +108,13 @@ function answer(url: string): unknown {
   throw new Error(`Unexpected request: ${url}`);
 }
 
+/** Off for real users; on here so its rules stay tested. */
+const allowSoftening = (on: boolean) => Object.assign(FEATURES, { forecastSoftensHigh: on });
+
 beforeEach(() => {
   world = { nearAge: 0.5, farAge: 0.5, nearLevel: 5, farLevel: 5, dry: false, trend: 0, rain: Array(12).fill(0), events: [], down: [] };
   asked = [];
+  allowSoftening(true);
   // Past every cache lifetime, so tests don't see each other's answers.
   clock += 3_600_000;
   mock.timers.enable({ apis: ['Date'], now: clock });
@@ -351,6 +357,17 @@ test('an expected flood means do not drive, whatever the sensor says', async () 
       assert.equal(snap.outlook?.level, 'WARNING', 'the next-6-hours card must not read calmer');
     }
   }
+});
+
+test('as shipped, calm does not soften HIGH but an alert still counts', async () => {
+  allowSoftening(SHIPPED);
+  world.nearLevel = LEVEL.HIGH;
+  publish([sensor('calm')]);
+  assert.deepEqual((await check()).snap.drive, NO_BY_SENSOR);
+  mock.timers.tick(60_000);
+  world.nearLevel = LEVEL.LOW;
+  publish([sensor('likely')]);
+  assert.deepEqual((await check()).snap.drive, { state: 'NO', reason: 'forecast' });
 });
 
 test('an official warning still comes first', async () => {

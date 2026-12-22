@@ -32,6 +32,7 @@ import { buildOutlook } from './outlook';
 import { driveVerdict } from './drive';
 import { isStaleReading, readingAge, remember } from './freshness';
 import { getNwsAlerts } from './nws';
+import { FEATURES } from './features';
 import { getForecastFile, MAX_CALM_AGE_MS, opinionAt } from './secondOpinion';
 import { DEMO_GAUGES } from './fixtures';
 import { gaugeName } from './gaugeNames';
@@ -431,6 +432,7 @@ export async function getFloodView(
       currentReading: nearest != null && !staleReading && riskSnapshot.source !== 'demo',
       ours,
       allSourcesKnown:
+        FEATURES.forecastSoftensHigh &&
         model != null &&
         // The trend is the feed's; the backend may have scored newer, higher water.
         feedGauge != null &&

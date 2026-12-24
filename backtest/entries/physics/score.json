@@ -1,0 +1,20 @@
+{
+ "entry": "physics",
+ "seconds": 25,
+ "AP": 0.383,
+ "floods": 164,
+ "caught": 0.872,
+ "caught_3h": 0.317,
+ "precision": 0.514,
+ "brier_x1000": 0.552,
+ "err1": 0.233,
+ "err3": 0.676,
+ "err6": 1.206,
+ "err3_rising": 2.871,
+ "threshold": 0.218,
+ "AP_vs_keeps_rising_90%": [
+  0.281,
+  0.244,
+  0.315
+ ]
+}

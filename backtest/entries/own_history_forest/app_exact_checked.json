@@ -1,0 +1,1 @@
+{"entry": "exact BayouGuard features", "leak_check": "passed", "AP": 0.092, "floods": 164, "caught": 0.012, "caught_3h": 0.0, "precision": 1.0, "brier_x1000": 0.703, "err1": 0.267, "err3": 0.734, "err6": 1.221, "err3_rising": 3.308, "threshold": 0.528, "AP_vs_keeps_rising_90%": [-0.01, -0.043, 0.06]}

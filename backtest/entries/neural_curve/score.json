@@ -1,0 +1,20 @@
+{
+ "entry": "neural_curve",
+ "seconds": 75,
+ "AP": 0.333,
+ "floods": 164,
+ "caught": 0.829,
+ "caught_3h": 0.293,
+ "precision": 0.5,
+ "brier_x1000": 0.605,
+ "err1": 0.192,
+ "err3": 0.578,
+ "err6": 1.043,
+ "err3_rising": 2.714,
+ "threshold": 0.375,
+ "AP_vs_keeps_rising_90%": [
+  0.231,
+  0.19,
+  0.271
+ ]
+}

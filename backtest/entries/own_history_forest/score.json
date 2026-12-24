@@ -1,0 +1,20 @@
+{
+ "entry": "own_history_forest",
+ "seconds": 89,
+ "AP": 0.259,
+ "floods": 164,
+ "caught": 0.86,
+ "caught_3h": 0.201,
+ "precision": 0.5,
+ "brier_x1000": 0.618,
+ "err1": 0.202,
+ "err3": 0.654,
+ "err6": 1.113,
+ "err3_rising": 3.018,
+ "threshold": 0.294,
+ "AP_vs_keeps_rising_90%": [
+  0.157,
+  0.119,
+  0.211
+ ]
+}

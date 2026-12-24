@@ -1,0 +1,20 @@
+{
+ "entry": "simple_rules",
+ "seconds": 6,
+ "AP": 0.352,
+ "floods": 164,
+ "caught": 0.884,
+ "caught_3h": 0.323,
+ "precision": 0.5,
+ "brier_x1000": 0.572,
+ "err1": 0.239,
+ "err3": 0.801,
+ "err6": 1.573,
+ "err3_rising": 3.282,
+ "threshold": 0.251,
+ "AP_vs_keeps_rising_90%": [
+  0.25,
+  0.216,
+  0.288
+ ]
+}

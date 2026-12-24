@@ -1,0 +1,20 @@
+{
+ "entry": "boosted_all",
+ "seconds": 103,
+ "AP": 0.342,
+ "floods": 164,
+ "caught": 0.811,
+ "caught_3h": 0.25,
+ "precision": 0.5,
+ "brier_x1000": 0.594,
+ "err1": 0.185,
+ "err3": 0.584,
+ "err6": 0.976,
+ "err3_rising": 2.81,
+ "threshold": 0.437,
+ "AP_vs_keeps_rising_90%": [
+  0.24,
+  0.194,
+  0.291
+ ]
+}

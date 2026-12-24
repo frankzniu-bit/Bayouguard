@@ -1,0 +1,20 @@
+{
+ "entry": "past_storms",
+ "seconds": 84,
+ "AP": 0.313,
+ "floods": 164,
+ "caught": 0.878,
+ "caught_3h": 0.244,
+ "precision": 0.501,
+ "brier_x1000": 0.602,
+ "err1": 0.215,
+ "err3": 0.681,
+ "err6": 1.29,
+ "err3_rising": 3.091,
+ "threshold": 0.35,
+ "AP_vs_keeps_rising_90%": [
+  0.21,
+  0.163,
+  0.269
+ ]
+}

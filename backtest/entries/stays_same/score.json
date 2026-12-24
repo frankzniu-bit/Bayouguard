@@ -1,0 +1,20 @@
+{
+ "entry": "stays_same",
+ "seconds": 0,
+ "AP": 0.098,
+ "floods": 164,
+ "caught": 0.207,
+ "caught_3h": 0.049,
+ "precision": 0.5,
+ "brier_x1000": 2.764,
+ "err1": 0.353,
+ "err3": 1.007,
+ "err6": 1.796,
+ "err3_rising": 4.188,
+ "threshold": 0.948,
+ "AP_vs_keeps_rising_90%": [
+  -0.004,
+  -0.047,
+  0.063
+ ]
+}

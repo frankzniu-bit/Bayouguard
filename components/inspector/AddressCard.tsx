@@ -96,7 +96,7 @@ export default function AddressCard({
               </div>
               {forecast.loading ? (
                 <Skeleton className="h-28 w-full" />
-              ) : forecast.data ? (
+              ) : forecast.data && !forecast.error ? (
                 <ForecastChart forecast={forecast.data} />
               ) : (
                 <p className="text-[0.8125rem] text-ob-muted">

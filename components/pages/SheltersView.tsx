@@ -129,8 +129,8 @@ function PlaceCard({
 }
 
 export default function SheltersView() {
-  const { t, time, locale } = useI18n();
-  const { data, checkedAt, loading, error, retry } = useEndpoint<Shelter[]>('/api/shelters');
+  const { t, time, when, locale } = useI18n();
+  const { data, checkedAt, lastChecked, loading, error, retry } = useEndpoint<Shelter[]>('/api/shelters');
   const [filters, setFilters] = useState<ReadonlySet<Filter>>(new Set());
   const [view, setView] = useState<'list' | 'map'>('list');
   const [origin, setOrigin] = useState<SavedAddress | null>(null);
@@ -234,12 +234,17 @@ export default function SheltersView() {
         <>
           <section aria-live="polite" className="mt-4 rounded-xl border border-ob-border bg-ob-surface p-4">
             {error ? (
-              <p className="text-[1rem] font-semibold text-ob-text">
-                {t('shelters.error')}{' '}
-                <button type="button" onClick={retry} className="text-ob-accent hover:underline">
-                  {t('action.retry')}
-                </button>
-              </p>
+              <>
+                <p className="text-[1rem] font-semibold text-ob-text">
+                  {t('shelters.error')}{' '}
+                  <button type="button" onClick={retry} className={`text-ob-accent hover:underline ${loading ? 'opacity-60' : ''}`}>
+                    {t('action.retry')}
+                  </button>
+                </p>
+                {data && lastChecked && (
+                  <p className="mt-1 text-[0.9375rem] leading-relaxed text-ob-text">{t('shelters.lastChecked', { time: when(lastChecked) })}</p>
+                )}
+              </>
             ) : (
               <>
                 {!listed && <p className="text-[1rem] font-semibold text-ob-text">{t('shelters.none.title')}</p>}

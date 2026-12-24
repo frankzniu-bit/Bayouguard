@@ -69,10 +69,13 @@ export function getShelters(): Promise<Sourced<Shelter[]> | null> {
 }
 
 async function loadShelters(): Promise<Sourced<Shelter[]> | null> {
+  let checkedAt = new Date().toISOString();
   const fema = await getFemaShelters();
-  if (fema) return { data: fema, source: 'partial', via: 'fema', checkedAt: new Date().toISOString() };
-  const r = await plannedGet('/shelters', 2_000, isShelterList, { next: { revalidate: 120 } });
-  if (r.ok) return { data: r.data, source: 'live' };
+  if (fema) return { data: fema, source: 'partial', via: 'fema', checkedAt };
+  checkedAt = new Date().toISOString();
+  // No `revalidate`: it can serve an hours-old list, even with the backend down.
+  const r = await plannedGet('/shelters', 2_000, isShelterList);
+  if (r.ok) return { data: r.data, source: 'live', checkedAt };
   return null;
 }
 

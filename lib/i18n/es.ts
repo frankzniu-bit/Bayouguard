@@ -237,6 +237,7 @@ export const es: Record<MsgKey, string> = {
   'shelters.map': "Mapa",
   'shelters.fema': "Datos de FEMA, consultados a las {time}. FEMA actualiza su lista aproximadamente cada 20 minutos.",
   'shelters.error': "No pudimos comprobar qué refugios están abiertos.",
+  'shelters.lastChecked': "Última consulta: {time}; desde entonces, algunos refugios pueden haber abierto, cerrado o llegado a su capacidad.",
   'shelters.noMatch': "Ningún refugio coincide con estos filtros.",
   'shelters.none.title': "FEMA no tiene refugios abiertos en su lista para el área de Houston en este momento.",
   'shelters.alsoCheck': "Algunos refugios, como los de iglesias o de la ciudad, pueden no estar en la lista de FEMA. Consulte también",
@@ -314,6 +315,7 @@ export const es: Record<MsgKey, string> = {
   'about.cac': "Creado para el Congressional App Challenge 2026, Distrito 7 de Texas.",
   'offline.banner': "Sin conexión: se muestra la lectura de las {time}.",
   'layers.error': "Una capa del mapa no se cargó.",
+  'layers.lastChecked': "{layer}: no se pudo actualizar (última consulta: {time}).",
   // Answer-first home and result
   'nav.home': "Inicio",
   'home.title': "¿Su casa corre riesgo de inundarse ahora mismo?",

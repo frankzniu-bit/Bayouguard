@@ -34,6 +34,8 @@ interface I18n {
   /** Locale-aware number formatting with fixed decimals. */
   num: (n: number, digits?: number) => string;
   time: (iso: string | Date) => string;
+  /** The time, with the date when it isn't today. */
+  when: (iso: string) => string;
 }
 
 const Ctx = createContext<I18n | null>(null);
@@ -74,6 +76,11 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         n.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }),
       time: (iso) =>
         new Date(iso).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }),
+      when: (iso) => {
+        const d = new Date(iso);
+        const day = d.toDateString() === new Date().toDateString() ? {} : ({ month: 'short', day: 'numeric' } as const);
+        return d.toLocaleString(locale, { ...day, hour: 'numeric', minute: '2-digit' });
+      },
     };
   }, [lang, setLang]);
 

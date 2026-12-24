@@ -235,6 +235,7 @@ export const en = {
   'shelters.map': "Map",
   'shelters.fema': "From FEMA, checked at {time}. FEMA updates its list about every 20 minutes.",
   'shelters.error': "We couldn’t check which shelters are open.",
+  'shelters.lastChecked': "Last checked: {time}. Shelters may have opened, filled up or closed since then.",
   'shelters.noMatch': "No shelters match these filters.",
   'shelters.none.title': "FEMA lists no open shelters in the Houston area right now.",
   'shelters.alsoCheck': "Some shelters, like ones run by churches or the city, may not be on FEMA’s list. Also check",
@@ -312,6 +313,7 @@ export const en = {
   'about.cac': "Built for the 2026 Congressional App Challenge, Texas’s 7th District.",
   'offline.banner': "Offline — showing the reading from {time}.",
   'layers.error': "A map layer didn’t load.",
+  'layers.lastChecked': "{layer}: couldn’t update. Last checked: {time}.",
   // Answer-first home and result
   'nav.home': "Home",
   'home.title': "Is your home at risk of flooding right now?",

@@ -238,6 +238,7 @@ export const vi: Record<MsgKey, string> = {
   'shelters.map': "Bản đồ",
   'shelters.fema': "Dữ liệu từ FEMA, kiểm tra lúc {time}. FEMA cập nhật danh sách khoảng 20 phút một lần.",
   'shelters.error': "Chúng tôi không kiểm tra được nơi trú ẩn nào đang mở.",
+  'shelters.lastChecked': "Kiểm tra lần cuối: {time}. Từ đó đến nay, có thể có nơi trú ẩn đã mở, đã đầy hoặc đã đóng cửa.",
   'shelters.noMatch': "Không có nơi trú ẩn nào khớp với bộ lọc.",
   'shelters.none.title': "Hiện FEMA không ghi nhận nơi trú ẩn nào đang mở ở khu vực Houston.",
   'shelters.alsoCheck': "Một số nơi trú ẩn, như của nhà thờ hoặc thành phố, có thể không có trong danh sách của FEMA. Hãy xem thêm",
@@ -315,6 +316,7 @@ export const vi: Record<MsgKey, string> = {
   'about.cac': "Thực hiện cho Congressional App Challenge 2026, Quận 7 của Texas.",
   'offline.banner': "Đang ngoại tuyến — hiển thị số đo lúc {time}.",
   'layers.error': "Một lớp bản đồ không tải được.",
+  'layers.lastChecked': "{layer}: không cập nhật được. Kiểm tra lần cuối: {time}.",
   // Answer-first home and result
   'nav.home': "Trang chủ",
   'home.title': "Nhà bạn có nguy cơ ngập ngay lúc này không?",

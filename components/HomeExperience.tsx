@@ -69,7 +69,7 @@ export default function HomeExperience({
   initialAddress?: string;
   initialCoords?: { lat: number; lng: number };
 }) {
-  const { t, time } = useI18n();
+  const { t, time, when } = useI18n();
   const { view, loading, wake, notice, search } = useFloodData(initial, initialAddress, initialCoords);
   const [mode, setMode] = useState<ViewMode>('map');
   const { mode: theme, toggle: toggleTheme, setMode: setTheme } = useTheme();
@@ -310,7 +310,12 @@ export default function HomeExperience({
                     ? 'wake.failed'
                     : null;
   const canRetry = !localNotice && (notice === 'unreachable' || wake === 'failed');
-  const overlayFailed = [shelters, roads, reports, reservoirs].filter((o) => o.error);
+  const overlayFailed = [
+    { ...shelters, label: t('layers.shelters') },
+    { ...roads, label: t('layers.roads') },
+    { ...reports, label: t('layers.reports') },
+    { ...reservoirs, label: t('layers.reservoirs') },
+  ].filter((o) => o.error);
 
   const inspector = shown && (
     <InspectorPanel
@@ -447,7 +452,18 @@ export default function HomeExperience({
             role="alert"
             className="ob-panel ob-float pointer-events-auto inline-flex max-w-md items-center gap-3 rounded-xl px-3 py-2 text-[0.8125rem] text-ob-text"
           >
-            {t('layers.error')}
+            <span>
+              {overlayFailed.some((o) => !o.data) && <span className="block">{t('layers.error')}</span>}
+              {overlayFailed.map(
+                (o) =>
+                  o.data &&
+                  o.lastChecked && (
+                    <span key={o.label} className="block">
+                      {t('layers.lastChecked', { layer: o.label, time: when(o.lastChecked) })}
+                    </span>
+                  ),
+              )}
+            </span>
             <button
               type="button"
               onClick={() => overlayFailed.forEach((o) => o.retry())}

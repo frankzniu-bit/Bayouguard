@@ -15,6 +15,11 @@ export function riskSentence(risk: RiskSnapshot, t: T, num: Num): string {
   return risk.bufferFt < 0 ? t('risk.sentenceOver', params) : t('risk.sentence', params);
 }
 
+/** "May still rise" would contradict a sensor that is going down. */
+export function outlookHeadline(o: Outlook, t: T): string {
+  return t(o.kind === 'held' && o.trend === 'falling' ? 'outlook.heldFalling' : `outlook.${o.kind}`);
+}
+
 export function outlookDetail(o: Outlook, t: T, num: Num): string {
   const buffer = num(o.bufferFt, 1);
   const rate = num(Math.abs(o.trendFtHr), 2);

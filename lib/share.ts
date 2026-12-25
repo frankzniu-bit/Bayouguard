@@ -8,6 +8,7 @@
 
 import type { HomeSnapshot, Tier } from './types';
 import type { Lang, MsgKey, Params } from './i18n';
+import { forecastOutranksScore } from './drive';
 import { TIER_HEX } from './theme';
 
 export type ShareResult = 'shared' | 'copied' | 'downloaded' | 'cancelled' | 'failed';
@@ -28,6 +29,22 @@ export function shareUrl(snapshot: HomeSnapshot, center: { lat: number; lng: num
   return `${window.location.origin}/map?${params.toString()}`;
 }
 
+/** Why the driving answer is stricter than the score beside it, when our forecast is the reason. */
+function forecastWhy({ risk, drive }: HomeSnapshot, t: T): string | null {
+  return forecastOutranksScore(risk.tier, drive) ? t('share.forecastWhy') : null;
+}
+
+export function shareText(snapshot: HomeSnapshot, t: T): string {
+  const why = forecastWhy(snapshot, t);
+  const params = {
+    address: snapshot.risk.address,
+    tier: t(`tier.${snapshot.risk.tier}`),
+    score: snapshot.risk.score,
+    drive: t(`drive.${snapshot.drive.state}`),
+  };
+  return why ? t('share.textForecast', { ...params, why }) : t('share.text', params);
+}
+
 function el(tag: string, style: Partial<CSSStyleDeclaration>, text?: string): HTMLElement {
   const node = document.createElement(tag);
   Object.assign(node.style, style);
@@ -40,6 +57,7 @@ function el(tag: string, style: Partial<CSSStyleDeclaration>, text?: string): HT
 function buildCard(snapshot: HomeSnapshot, t: T, lang: Lang): HTMLElement {
   const { risk, drive } = snapshot;
   const tier = risk.tier;
+  const why = forecastWhy(snapshot, t);
   const sans = getComputedStyle(document.body).fontFamily;
   const display = 'var(--font-display), Georgia, serif';
   const card = el('div', {
@@ -60,7 +78,7 @@ function buildCard(snapshot: HomeSnapshot, t: T, lang: Lang): HTMLElement {
 
   card.append(el('div', { fontFamily: display, fontSize: '44px', color: '#1A4480' }, 'BayouGuard'));
   card.append(
-    el('div', { marginTop: '36px', fontSize: '40px', fontWeight: '600', lineHeight: '1.2', maxWidth: '1000px' }, risk.address),
+    el('div', { marginTop: '36px', fontSize: risk.address.length > 75 ? '32px' : '40px', fontWeight: '600', lineHeight: '1.2', maxWidth: '1000px' }, risk.address),
   );
 
   const row = el('div', { marginTop: '40px', display: 'flex', alignItems: 'center', gap: '40px' });
@@ -82,6 +100,7 @@ function buildCard(snapshot: HomeSnapshot, t: T, lang: Lang): HTMLElement {
   badge.append(el('span', { width: '20px', height: '20px', borderRadius: '50%', background: TIER_HEX.light[tier], display: 'inline-block' }));
   badge.append(document.createTextNode(t(`tier.${tier}`)));
   row.append(badge);
+  if (why) row.append(el('div', { flex: '1', fontSize: '22px', lineHeight: '1.25' }, why));
   card.append(row);
 
   const dt = DRIVE_TIER[drive.state];
@@ -140,12 +159,7 @@ export async function shareRisk(
   lang: Lang,
 ): Promise<ShareResult> {
   const url = shareUrl(snapshot, center);
-  const text = t('share.text', {
-    address: snapshot.risk.address,
-    tier: t(`tier.${snapshot.risk.tier}`),
-    score: snapshot.risk.score,
-    drive: t(`drive.${snapshot.drive.state}`),
-  });
+  const text = shareText(snapshot, t);
 
   let png: Blob | null = null;
   try {

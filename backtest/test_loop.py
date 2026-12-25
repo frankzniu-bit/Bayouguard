@@ -1,4 +1,5 @@
 """Checks on the explanations. Run: .venv/bin/python test_loop.py"""
+import json
 import numpy as np, pandas as pd
 import loop, replay
 from build import rows_for
@@ -45,6 +46,22 @@ def test_false_alarm_causes():
     assert why(level, on) == ["close call (within 1 ft)"]
     low = flood_level().clip(upper=17)
     assert why(low, on * 0) == ["rain stopped"] and why(low, on) == ["model"]
+
+
+def test_live_rain_is_labeled_by_the_hour_it_ends():
+    top = pd.Timestamp.now("UTC").tz_localize(None).floor("h") - pd.Timedelta(hours=3)
+    at = lambda minutes: (top + pd.Timedelta(minutes=minutes)).strftime("%Y-%m-%d %H:%M")
+    airport = loop.AIRPORTS[0]
+    rows = [(-7, 0.1), (0, 0.2), (1, 0.3), (53, 0.5), (113, "")]  # minutes from `top`, inches so far that hour
+    sent = "station,valid,p01i\n" + "".join(f"{airport},{at(m)},{inches}\n" for m, inches in rows)
+    real, loop.get = loop.get, lambda url: json.dumps({"value": {"timeSeries": []}}) if "usgs" in url else sent
+    try:
+        rain = loop.live_history(level_days=2).rain[airport]
+    finally:
+        loop.get = real
+    hour = pd.Timedelta(hours=1)
+    assert rain[top] == 0.2 and rain[top + hour] == 0.5
+    assert np.isnan(rain[top - hour]) and np.isnan(rain[top + 2 * hour])
 
 
 if __name__ == "__main__":

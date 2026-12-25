@@ -64,7 +64,7 @@
   --tier-crit-ink: #c084fc;
   --tier-low-tint: rgba(52, 211, 153, 0.14);
   --tier-med-tint: rgba(245, 177, 76, 0.14);
-  --tier-high-tint: rgba(255, 93, 93, 0.14);
+  --tier-high-tint: rgba(255, 93, 93, 0.13);
   --tier-crit-tint: rgba(192, 132, 252, 0.16);
 }
 

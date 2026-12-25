@@ -62,5 +62,6 @@ function toRain(h: { time?: string[]; precipitation?: Array<number | null> } | u
     inches: inches.slice(0, FORECAST_HOURS),
     totalNext6h: Math.round(sum(6) * 100) / 100,
     totalNext12h: Math.round(sum(12) * 100) / 100,
+    gaps: raw.slice(0, 6).filter((v) => Number.isFinite(v)).length < 6 || undefined,
   };
 }

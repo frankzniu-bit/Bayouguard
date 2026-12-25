@@ -53,7 +53,7 @@ read `latest.json`. `hourly.plist` is its macOS schedule: replace
 ## Online service
 
 `service.py` serves the champion's forecast over the web. `release.py FOLDER` copies it, and only what it needs, into the
-`forecast-service/` folder of the `second-opinion` branch, which `render.yaml` deploys. Run it again after `loop.py approve`.
+`forecast-service/` folder of the `forecast-warnings` branch, which `render.yaml` deploys. Run it again after `loop.py approve`.
 The app turns alerts on with `SECOND_OPINION_URL`; softening HIGH has its own switch, `forecastSoftensHigh`, which is off.
 Render forgets its files on restart, so the log that `grade` reads still comes from the hourly job on this computer.
 

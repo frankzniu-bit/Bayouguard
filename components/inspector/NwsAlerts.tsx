@@ -28,7 +28,7 @@ export default function NwsAlerts({ alerts, large }: { alerts: NwsAlert[] | null
           <div key={a.id} className="rounded-lg border-l-4 px-4 py-3" style={{ borderColor: tone.ink, background: tone.tint }}>
             <p className="flex flex-wrap items-center gap-2 text-[0.8125rem] font-medium text-ob-text">
               <span
-                className="rounded-full px-2 py-0.5 text-[0.75rem] font-semibold text-white"
+                className="rounded-full px-2 py-0.5 text-[0.75rem] font-semibold text-ob-onaccent"
                 style={{ background: tone.ink }}
               >
                 {t(`nws.level.${a.level}`)}
@@ -43,7 +43,7 @@ export default function NwsAlerts({ alerts, large }: { alerts: NwsAlert[] | null
             </p>
             {a.until && <p className="mt-0.5 text-[0.9375rem] text-ob-text">{t('nws.until', { time: until(a.until) })}</p>}
             {a.level === 'warning' && <p className="mt-1 text-[0.9375rem] font-medium text-ob-text">{t('nws.outranks')}</p>}
-            <p className="mt-1 text-[0.8125rem] text-ob-muted">
+            <p className="mt-1 text-[0.8125rem] text-ob-text">
               {a.sender} ·{' '}
               <a href={a.url} target="_blank" rel="noreferrer" className="font-semibold text-ob-accent underline-offset-2 hover:underline">
                 {t('nws.details')}

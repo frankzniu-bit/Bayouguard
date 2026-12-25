@@ -75,8 +75,9 @@ def build(history, rows, normal, big, fastest):
     near = np.exp(-km / 12)
     total, heard = np.zeros((len(ut), len(ports))), np.zeros((len(ut), len(ports)))
     rain = history.rain[ports]
+    ended = ut.floor("h")  # rain is labelled by the hour's end, so this is the last full hour known at t
     for h in range(max(RAIN_HOURS)):
-        r = rain.reindex(ut - pd.Timedelta(hours=h)).values
+        r = rain.reindex(ended - pd.Timedelta(hours=h)).values
         total += np.nan_to_num(r)
         heard += ~np.isnan(r)
         if h + 1 in RAIN_HOURS:

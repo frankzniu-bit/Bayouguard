@@ -3,15 +3,16 @@
 /* Risk score as a semicircle: 0-100 maps to 0-180°. The arc sweeps in once
  * when a score arrives; its colour eases over 600 ms when the tier changes. */
 
-import type { RiskSnapshot } from '@/lib/types';
+import type { DriveVerdict, RiskSnapshot } from '@/lib/types';
 import { TIER_COLOR, TIER_INK } from '@/lib/theme';
 import { useI18n } from '@/lib/i18n';
 import { riskSentence } from '@/lib/describe';
+import { forecastOutranksScore } from '@/lib/drive';
 import { TierBadge } from './parts';
 
 const ARC = 'M 12 64 A 52 52 0 0 1 116 64';
 
-export default function RiskArc({ risk, large = false }: { risk: RiskSnapshot; large?: boolean }) {
+export default function RiskArc({ risk, drive, large = false }: { risk: RiskSnapshot; drive: DriveVerdict; large?: boolean }) {
   const { t, num } = useI18n();
   const sentence = riskSentence(risk, t, num);
   const age = risk.readingAgeMin;
@@ -54,6 +55,9 @@ export default function RiskArc({ risk, large = false }: { risk: RiskSnapshot; l
           <p className="mt-1.5 text-[0.8125rem] text-ob-muted">{t('insp.scoreOf')}</p>
         </div>
       </div>
+      {forecastOutranksScore(risk.tier, drive) && (
+        <p className={`mt-2 font-medium leading-snug text-ob-text ${large ? 'text-[1.0625rem]' : 'text-[0.875rem]'}`}>{t('risk.forecastStricter')}</p>
+      )}
       <p className={`mt-2 font-medium text-ob-muted ${large ? 'text-[0.9375rem]' : 'text-[0.75rem]'}`}>{t(`riskSource.${risk.source}`)}</p>
       <p className={`mt-2 leading-relaxed text-ob-text ${large ? 'text-[1.0625rem]' : 'text-[0.875rem]'}`} title={risk.backendMessage}>
         {sentence}

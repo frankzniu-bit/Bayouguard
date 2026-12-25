@@ -54,20 +54,34 @@ export interface RainForecast {
   inches: number[];       // precipitation per hour, inches
   totalNext6h: number;    // summed inches over the next 6 hours
   totalNext12h: number;   // summed inches over the next 12 hours
+  gaps?: boolean;         // an hour in the next 6 had no value and counts as dry above
 }
 
-export interface DriveVerdict {
-  state: 'YES' | 'CAUTION' | 'NO';
-  /** What decided it; the UI words it. */
-  reason: 'sensor' | 'nws' | 'outlook' | 'unverified';
-}
+/** Our own forecast for a gauge. calm: not expected to flood within 6 hours;
+ * likely: may reach flood-watch level by then; possible: the same with less
+ * certainty, enough for caution but not for "do not drive"; flooding: already there, which is
+ * often still below the flood level the rest of the app uses; held: already there
+ * too, but we predicted it in the last 6 hours, so it counts as strictly as likely. */
+export type SecondOpinion = 'calm' | 'possible' | 'likely' | 'held' | 'flooding';
+
+/** What came of asking our own forecast about the scored gauge. For information
+ * only: nothing is decided from it. noAlert isn't "safe", only "not expected".
+ * off: not switched on, so there is nothing to tell the reader. */
+export type ForecastStatus = 'alert' | 'noAlert' | 'unavailable' | 'notCovered' | 'off';
+
+/** reason: what decided it; the UI words it. */
+export type DriveVerdict =
+  | { state: 'YES' | 'CAUTION' | 'NO'; reason: 'sensor' | 'nws' | 'outlook' | 'unverified' | 'forecast' | 'highWater' }
+  | { state: 'NO'; reason: 'held' }
+  | { state: 'CAUTION'; reason: 'possible' };
 
 // Where the water is heading over the next ~6 hours. Combines the nearest
-// gauge's live trend, its remaining headroom, and the incoming rain forecast.
+// gauge's live trend, its remaining headroom, the incoming rain forecast, and
+// our own flood forecast when it expects trouble.
 // Carries the numbers, not sentences — the UI words it in the reader's language.
 export interface Outlook {
   level: 'CLEAR' | 'WATCH' | 'WARNING';
-  kind: 'worsening' | 'rising' | 'rain' | 'receding' | 'steady';
+  kind: 'worsening' | 'forecast' | 'held' | 'rising' | 'rain' | 'possible' | 'highWater' | 'receding' | 'steady';
   trend: 'rising' | 'falling' | 'steady';
   trendFtHr: number;
   bufferFt: number;
@@ -78,6 +92,7 @@ export interface HomeSnapshot {
   risk: RiskSnapshot;
   weather: WeatherNow | null;
   drive: DriveVerdict;
+  forecastStatus: ForecastStatus;
   /** Active NWS flood alerts here; null when NWS couldn't be reached. */
   alerts: NwsAlert[] | null;
   bayous: BayouReading[];

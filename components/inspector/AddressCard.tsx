@@ -55,6 +55,8 @@ export default function AddressCard({
 }) {
   const { t, num } = useI18n();
   const { risk, weather, drive, alerts, bayous, rain, outlook } = snapshot;
+  // The result page says this itself, beside its own outlook.
+  const forecastUnavailable = !detailsOnly && snapshot.forecastStatus === 'unavailable';
 
   const forecastUrl = FEATURES.forecastChart && center
     ? `/api/forecast?lat=${center.lat}&lng=${center.lng}&score=${risk.score}&level=${outlook?.level ?? 'CLEAR'}`
@@ -74,16 +76,19 @@ export default function AddressCard({
           <div className="mb-3 empty:hidden">
             <NwsAlerts alerts={alerts} />
           </div>
-          <DriveCard drive={drive} alertsChecked={alerts != null} />
+          <DriveCard drive={drive} trend={outlook?.trend} alertsChecked={alerts != null} />
           <div className="mt-5">
-            <RiskArc risk={risk} />
+            <RiskArc risk={risk} drive={drive} />
           </div>
         </>
       )}
 
-      {outlook && (
+      {(outlook || forecastUnavailable) && (
         <Section title={t('outlook.title')}>
-          <OutlookCard outlook={outlook} />
+          {outlook && <OutlookCard outlook={outlook} />}
+          {forecastUnavailable && (
+            <p className="mt-2 text-[0.8125rem] leading-snug text-ob-muted">{t('outlook.forecastUnavailable')}</p>
+          )}
           {FEATURES.forecastChart && (
             <div className="mt-3">
               <div className="mb-1 flex items-baseline justify-between">

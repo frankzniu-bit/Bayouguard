@@ -3,14 +3,15 @@
 /* "Is it safe to drive?" — the urgent question, answered first and largest.
  * Icon + words + colour, never colour alone. */
 
-import type { DriveVerdict, Tier } from '@/lib/types';
+import type { DriveVerdict, Outlook, Tier } from '@/lib/types';
 import { TIER_INK, TIER_TINT } from '@/lib/theme';
 import { useI18n, type MsgKey } from '@/lib/i18n';
 
 const TONE: Record<DriveVerdict['state'], Tier> = { YES: 'LOW', CAUTION: 'MEDIUM', NO: 'HIGH' };
 
-function messageKey({ state, reason }: DriveVerdict): MsgKey {
-  if (state === 'NO' && reason === 'nws') return 'drive.NO.nws';
+function messageKey({ state, reason }: DriveVerdict, trend?: Outlook['trend']): MsgKey {
+  if (reason === 'held' && trend === 'falling') return 'drive.NO.heldFalling';
+  if (state === 'NO' && (reason === 'nws' || reason === 'forecast' || reason === 'held')) return `drive.NO.${reason}`;
   if (state === 'CAUTION' && reason !== 'sensor') return `drive.CAUTION.${reason}`;
   return `drive.${state}.msg`;
 }
@@ -44,10 +45,13 @@ function Icon({ state, large }: { state: DriveVerdict['state']; large?: boolean 
 
 export default function DriveCard({
   drive,
+  trend,
   alertsChecked,
   large = false,
 }: {
   drive: DriveVerdict;
+  /** The nearest sensor's, so the words don't say "rise" while it falls. */
+  trend?: Outlook['trend'];
   /** False when NWS couldn't be reached, so silence isn't read as "no alerts". */
   alertsChecked: boolean;
   large?: boolean;
@@ -67,7 +71,7 @@ export default function DriveCard({
         <Icon state={drive.state} large={large} />
         <p className={`font-bold leading-tight tracking-[-0.01em] ${large ? 'text-[2rem]' : 'text-[1.5rem]'}`}>{t(`drive.${drive.state}`)}</p>
       </div>
-      <p className={`mt-1.5 leading-snug text-ob-text ${large ? 'text-[1.125rem]' : 'text-[0.875rem]'}`}>{t(messageKey(drive))}</p>
+      <p className={`mt-1.5 leading-snug text-ob-text ${large ? 'text-[1.125rem]' : 'text-[0.875rem]'}`}>{t(messageKey(drive, trend))}</p>
       {!alertsChecked && (
         <p className={`mt-1.5 leading-snug text-ob-text ${large ? 'text-[1rem]' : 'text-[0.8125rem]'}`}>{t('drive.alertsUnchecked')}</p>
       )}

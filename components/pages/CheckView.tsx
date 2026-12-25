@@ -17,6 +17,7 @@ import ActionRow from '../inspector/ActionRow';
 import { useFloodData } from '@/lib/useFloodData';
 import { useI18n, type MsgKey } from '@/lib/i18n';
 import { writeLastSearch } from '@/lib/savedAddress';
+import { outlookHeadline } from '@/lib/describe';
 import { rainBucket } from '@/lib/outlook';
 import { actionTier } from '@/lib/drive';
 import type { FloodView, Tier } from '@/lib/types';
@@ -97,6 +98,7 @@ export default function CheckView({
     const tier = snap.risk.tier;
     const todoTier = actionTier(tier, snap.drive);
     const o = snap.outlook;
+    const forecastUnavailable = snap.forecastStatus === 'unavailable';
     body = (
       <div className="mt-5 flex flex-col gap-6">
         {wake === 'waking' && (
@@ -113,22 +115,28 @@ export default function CheckView({
 
         <NwsAlerts alerts={snap.alerts} large />
 
-        <DriveCard drive={snap.drive} alertsChecked={snap.alerts != null} large />
+        <DriveCard drive={snap.drive} trend={snap.outlook?.trend} alertsChecked={snap.alerts != null} large />
 
         <section className="rounded-xl border border-ob-border bg-ob-surface p-5">
           <h2 className="mb-3 text-[1rem] font-medium text-ob-muted">{t('check.risk')}</h2>
-          <RiskArc risk={snap.risk} large />
+          <RiskArc risk={snap.risk} drive={snap.drive} large />
         </section>
 
-        {o && (
+        {(o || forecastUnavailable) && (
           <section className="rounded-xl border border-ob-border bg-ob-surface p-5">
             <h2 className="text-[1rem] font-medium text-ob-muted">{t('check.next')}</h2>
-            <p className="mt-1 text-[1.25rem] font-semibold leading-snug" style={{ color: TIER_INK[o.level === 'WARNING' ? 'HIGH' : o.level === 'WATCH' ? 'MEDIUM' : 'LOW'] }}>
-              {t(`outlook.${o.kind}`)}
-            </p>
-            <p className="mt-1 text-[1.0625rem] leading-relaxed text-ob-text">
-              {t(`outlook.rain.${rainBucket(o.rain6)}`, { inches: num(o.rain6, 2) })}
-            </p>
+            {o && (
+              <>
+                <p className="mt-1 text-[1.25rem] font-semibold leading-snug" style={{ color: TIER_INK[o.level === 'WARNING' ? 'HIGH' : o.level === 'WATCH' ? 'MEDIUM' : 'LOW'] }}>
+                  {outlookHeadline(o, t)}
+                </p>
+                {(o.kind === 'forecast' || o.kind === 'held' || o.kind === 'possible') && <p className="mt-1 text-[1rem] leading-snug text-ob-text">{t(o.kind === 'held' ? 'outlook.heldNote' : 'outlook.forecastNote')}</p>}
+                <p className="mt-1 text-[1.0625rem] leading-relaxed text-ob-text">
+                  {t(`outlook.rain.${rainBucket(o.rain6)}`, { inches: num(o.rain6, 2) })}
+                </p>
+              </>
+            )}
+            {forecastUnavailable && <p className="mt-2 text-[1rem] leading-snug text-ob-muted">{t('outlook.forecastUnavailable')}</p>}
           </section>
         )}
 

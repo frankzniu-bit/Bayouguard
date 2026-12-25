@@ -7,8 +7,8 @@ import type { DriveVerdict, Outlook, RainForecast, Tier } from '@/lib/types';
 import type { GaugeHistory } from '@/lib/history';
 import { TIER_COLOR, TIER_INK, TIER_TINT } from '@/lib/theme';
 import { classifyTrend } from '@/lib/trend';
-import { useI18n } from '@/lib/i18n';
-import { outlookDetail } from '@/lib/describe';
+import { useI18n, type MsgKey } from '@/lib/i18n';
+import { outlookDetail, outlookHeadline } from '@/lib/describe';
 
 export const DRIVE_COLOR: Record<DriveVerdict['state'], string> = {
   YES: TIER_INK.LOW,
@@ -82,22 +82,34 @@ export function Metric({
   );
 }
 
+/** Outlooks that rest on our own forecast file, and the note that says so. */
+const OWN_NOTE: Partial<Record<Outlook['kind'], MsgKey>> = {
+  forecast: 'outlook.forecastNote',
+  held: 'outlook.heldNote',
+  possible: 'outlook.forecastNote',
+  highWater: 'outlook.highWaterNote',
+};
+
 /* 6-hour outlook banner: where the water is heading, not just where it is. */
 export function OutlookCard({ outlook }: { outlook: Outlook }) {
   const { t, num } = useI18n();
   const color = OUTLOOK_COLOR[outlook.level];
+  const ownNote = OWN_NOTE[outlook.kind];
   return (
     <div className="rounded-xl border p-3" style={{ borderColor: color, backgroundColor: OUTLOOK_TINT[outlook.level] }}>
       <div className="flex items-start justify-between gap-2">
         <p className="font-semibold leading-snug" style={{ color }}>
-          {t(`outlook.${outlook.kind}`)}
+          {outlookHeadline(outlook, t)}
         </p>
-        <span className="shrink-0 rounded-full border px-2 py-0.5 text-[0.75rem] font-semibold" style={{ borderColor: color, color }}>
-          {t(`outlook.level.${outlook.level}`)}
-        </span>
+        {/* "Watch" and "Warning" are official NWS words; these are only our own view. */}
+        {!ownNote && (
+          <span className="shrink-0 rounded-full border px-2 py-0.5 text-[0.75rem] font-semibold" style={{ borderColor: color, color }}>
+            {t(`outlook.level.${outlook.level}`)}
+          </span>
+        )}
       </div>
       <p className="mt-1 text-[0.8125rem] leading-relaxed text-ob-text">{outlookDetail(outlook, t, num)}</p>
-      <p className="mt-1.5 text-[0.75rem] text-ob-text">{t('outlook.note')}</p>
+      <p className="mt-1.5 text-[0.75rem] text-ob-text">{t(ownNote ?? 'outlook.note')}</p>
     </div>
   );
 }

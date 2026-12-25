@@ -305,18 +305,22 @@ def test_idle_connections_are_closed():
     w.keeper.refresh_if_due()
     Handler = service.handler(w.keeper)
     assert Handler.timeout == 10
-    Handler.timeout = 0.5
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    Handler.timeout = 3  # long enough that a slow build machine opens all 20 before the first is closed
+    # Linux drops connections over the default queue of 5 and retries them a second later
+    Server = type("Server", (ThreadingHTTPServer,), {"request_queue_size": 50})
+    server = Server(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     before = threading.active_count()
-    idle = [socket.create_connection(server.server_address, timeout=5) for _ in range(20)]
+    idle = [socket.create_connection(server.server_address, timeout=15) for _ in range(20)]
     idle[0].sendall(b"GET /latest.json HTTP/1.1\r\n")  # started asking, never finished
     assert urllib.request.urlopen(f"http://127.0.0.1:{server.server_port}/latest.json", timeout=5).status == 200
     assert threading.active_count() >= before + 20
-    assert all(s.recv(1) == b"" for s in idle)  # closed by the server, not by our own 5 seconds
+    assert all(s.recv(1) == b"" for s in idle)  # closed by the server, not by our own 15 seconds
     for s in idle:
         s.close()
-    time.sleep(0.2)
+    end = time.time() + 5
+    while threading.active_count() > before and time.time() < end:
+        time.sleep(0.05)
     assert threading.active_count() <= before
     server.shutdown()
 

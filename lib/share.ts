@@ -125,6 +125,7 @@ function buildCard(snapshot: HomeSnapshot, t: T, lang: Lang): HTMLElement {
     marginTop: 'auto',
     display: 'flex',
     justifyContent: 'space-between',
+    gap: '24px',
     fontSize: '24px',
     color: '#4A6FA5',
   });
@@ -135,7 +136,7 @@ function buildCard(snapshot: HomeSnapshot, t: T, lang: Lang): HTMLElement {
     minute: '2-digit',
   });
   footer.append(el('span', {}, `${when} · ${t(`riskSource.${risk.source}`)}`));
-  footer.append(el('span', { fontWeight: '600', color: '#1A4480' }, 'bayouguard.vercel.app'));
+  footer.append(el('span', { fontWeight: '600', color: '#1A4480', whiteSpace: 'nowrap' }, 'bayouguard-preview.vercel.app'));
   card.append(footer);
   return card;
 }

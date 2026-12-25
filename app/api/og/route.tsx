@@ -28,9 +28,9 @@ export function GET(request: Request) {
           <div style={{ fontSize: 30, color: '#4A6FA5' }}>Flood risk right now at</div>
           <div style={{ fontSize: 56, fontWeight: 700, marginTop: 12, lineHeight: 1.15 }}>{address}</div>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 26, color: '#4A6FA5' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 22, color: '#4A6FA5' }}>
           <span>Live Harris County gauges · ML risk score · Is it safe to drive?</span>
-          <span style={{ color: '#00939A', fontWeight: 700 }}>bayouguard.vercel.app</span>
+          <span style={{ color: '#00939A', fontWeight: 700 }}>bayouguard-preview.vercel.app</span>
         </div>
       </div>
     ),
